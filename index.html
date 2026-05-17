@@ -1,0 +1,2342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Business P&L</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist+Mono:wght@300;400;500&family=Geist:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f6f8;--bg2:#eef0f4;--surface:#fff;--card:#f0f2f6;
+  --border:#e0e4ec;--border2:#c8cedd;
+  --accent:#b07d20;--accent2:#8f6318;
+  --green:#1a9e60;--green2:#0f7045;
+  --red:#d63a4a;--red2:#a82535;
+  --blue:#2563eb;--purple:#7c3aed;--orange:#c2410c;--teal:#0891b2;
+  --text:#0f1724;--text2:#4a5568;--text3:#8892a4;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Geist',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,0,0,.04)1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.04)1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+
+/* NAV */
+.nav{position:sticky;top:0;z-index:100;background:rgba(245,246,248,.93);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 10px;display:flex;align-items:center;gap:1px;height:52px;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.nav::-webkit-scrollbar{display:none;}
+.nav-brand{font-family:'Instrument Serif',serif;font-size:16px;color:var(--accent);margin-right:6px;letter-spacing:.3px;white-space:nowrap;flex-shrink:0;}
+.nav-tab{padding:6px 8px;border-radius:7px;border:none;background:transparent;color:var(--text3);font-family:'Geist',sans-serif;font-size:10px;font-weight:500;cursor:pointer;transition:all .2s;white-space:nowrap;flex-shrink:0;}
+.nav-tab:hover{color:var(--text2);}
+.nav-tab.active{background:var(--card);color:var(--text);border:1px solid var(--border2);}
+
+.page{display:none;position:relative;z-index:1;}
+.page.active{display:block;}
+
+/* SHARED */
+.pg{padding:0 14px 80px;}
+.pg-head{padding:20px 0 16px;border-bottom:1px solid var(--border);margin-bottom:18px;}
+.pg-head h2{font-family:'Instrument Serif',serif;font-size:24px;font-weight:400;letter-spacing:-.3px;}
+.pg-head p{font-size:11px;color:var(--text3);margin-top:3px;}
+.sh{display:flex;align-items:center;gap:8px;margin:20px 0 10px;}
+.sh-line{flex:1;height:1px;background:var(--border);}
+.sh-text{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text3);font-weight:600;white-space:nowrap;}
+
+/* KPI */
+.kpi-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;}
+.kpi-row.three{grid-template-columns:1fr 1fr 1fr;}
+.kpi-row.four{grid-template-columns:1fr 1fr 1fr 1fr;}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 11px 10px;position:relative;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05);animation:fadeUp .35s ease both;}
+.kpi-glow{position:absolute;width:50px;height:50px;border-radius:50%;top:-15px;right:-15px;filter:blur(18px);}
+.kpi-glow.g{background:var(--green);opacity:.08;}
+.kpi-glow.r{background:var(--red);opacity:.08;}
+.kpi-glow.a{background:var(--accent);opacity:.08;}
+.kpi-glow.b{background:var(--blue);opacity:.08;}
+.kpi-glow.p{background:var(--purple);opacity:.08;}
+.kpi-glow.o{background:var(--orange);opacity:.08;}
+.kpi-glow.t{background:var(--teal);opacity:.08;}
+.kpi-icon{font-size:14px;margin-bottom:6px;display:block;opacity:.6;}
+.kpi-label{font-size:8px;letter-spacing:1.4px;text-transform:uppercase;color:var(--text3);font-weight:500;margin-bottom:3px;}
+.kpi-value{font-family:'Geist Mono',monospace;font-size:15px;font-weight:500;letter-spacing:-.3px;word-break:break-all;}
+.kpi-value.g{color:var(--green);}.kpi-value.r{color:var(--red);}.kpi-value.a{color:var(--accent);}
+.kpi-value.b{color:var(--blue);}.kpi-value.p{color:var(--purple);}.kpi-value.o{color:var(--orange);}.kpi-value.t{color:var(--teal);}
+
+/* FORM */
+.form-block{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+.fbt{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text3);font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.fbt::after{content:'';flex:1;height:1px;background:var(--border);}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.field{margin-bottom:10px;}
+.field:last-child{margin-bottom:0;}
+.field label{display:block;font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--text3);font-weight:500;margin-bottom:5px;}
+.field input,.field select{width:100%;background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:10px 12px;color:var(--text);font-family:'Geist',sans-serif;font-size:13px;outline:none;transition:border-color .2s,background .2s;-webkit-appearance:none;}
+.field input:focus,.field select:focus{border-color:var(--accent2);background:var(--surface);}
+.field select option{background:#fff;}
+
+/* CHANNEL PILLS */
+.channel-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;}
+.ch-pill{padding:8px 4px;border-radius:9px;border:1.5px solid var(--border);background:transparent;color:var(--text3);font-family:'Geist',sans-serif;font-size:10px;font-weight:500;cursor:pointer;transition:all .2s;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;}
+.ch-pill .ch-ico{font-size:16px;}
+.ch-pill.selected{color:var(--text);border-color:var(--accent2);background:rgba(176,125,32,.08);}
+
+/* QUICK ORDER BUTTON */
+.quick-btn{width:100%;padding:10px;border-radius:9px;border:1.5px dashed var(--border2);background:transparent;color:var(--text3);font-family:'Geist',sans-serif;font-size:12px;font-weight:500;cursor:pointer;transition:all .2s;margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:6px;}
+.quick-btn:hover{border-color:var(--accent2);color:var(--accent);}
+
+/* PRODUCT PICKER */
+.prod-selected{display:flex;align-items:center;justify-content:space-between;background:rgba(26,158,96,.07);border:1px solid rgba(26,158,96,.2);border-radius:9px;padding:9px 12px;margin-bottom:10px;}
+.ps-info{font-size:12px;font-weight:600;color:var(--text);}
+.ps-sub{font-size:10px;color:var(--text3);margin-top:2px;}
+.ps-clear{background:none;border:none;color:var(--text3);cursor:pointer;font-size:18px;line-height:1;padding:0 2px;}
+.ps-clear:hover{color:var(--red);}
+.stock-warn{font-size:10px;color:var(--orange);margin-top:4px;}
+
+/* TYPE TOGGLE */
+.type-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.tt-btn{padding:9px;border-radius:9px;border:1px solid var(--border);background:transparent;color:var(--text3);font-family:'Geist',sans-serif;font-size:11px;font-weight:500;cursor:pointer;transition:all .2s;}
+.tt-btn.ti{border-color:var(--green);color:var(--green);background:rgba(26,158,96,.06);}
+.tt-btn.te{border-color:var(--red);color:var(--red);background:rgba(214,58,74,.06);}
+
+/* PREVIEW */
+.preview-card{background:var(--bg2);border:1px solid var(--border);border-radius:11px;padding:12px;margin-bottom:12px;}
+.pv-row{display:flex;justify-content:space-between;padding:3px 0;font-size:12px;color:var(--text3);border-bottom:1px solid rgba(0,0,0,.03);}
+.pv-row:last-child{border-bottom:none;}
+.pv-row.pv-total{border-top:1px solid var(--border);border-bottom:none;margin-top:6px;padding-top:8px;font-size:13px;font-weight:600;color:var(--text);}
+.pv-val{font-family:'Geist Mono',monospace;font-size:12px;font-weight:500;}
+.pv-total .pv-val{font-size:14px;}
+
+/* BUTTONS */
+.btn-primary{width:100%;padding:13px;border-radius:10px;border:none;font-family:'Geist',sans-serif;font-size:13px;font-weight:600;cursor:pointer;background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;transition:opacity .2s,transform .15s;}
+.btn-primary:active{transform:scale(.98);}
+.btn-secondary{padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text2);font-family:'Geist',sans-serif;font-size:12px;font-weight:500;cursor:pointer;transition:all .2s;}
+.btn-secondary:hover{border-color:var(--border2);color:var(--text);}
+.btn-ghost{font-size:11px;color:var(--text3);background:none;border:1px solid var(--border);padding:5px 11px;border-radius:7px;cursor:pointer;font-family:'Geist',sans-serif;font-weight:500;transition:all .2s;}
+.btn-ghost:hover{border-color:var(--red);color:var(--red);}
+
+/* DASHBOARD HERO */
+.hero{padding:20px 0 16px;border-bottom:1px solid var(--border);margin-bottom:18px;}
+.hero-label{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:6px;font-weight:500;}
+.hero-amount{font-family:'Instrument Serif',serif;font-size:44px;line-height:1;letter-spacing:-1px;}
+.hero-amount.positive{color:var(--accent);}
+.hero-amount.negative{color:var(--red);}
+.hero-sub{margin-top:8px;display:flex;align-items:center;gap:12px;font-size:12px;color:var(--text2);flex-wrap:wrap;}
+.hero-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:600;font-family:'Geist Mono',monospace;}
+.hero-badge.up{background:rgba(26,158,96,.1);color:var(--green);border:1px solid rgba(26,158,96,.2);}
+.hero-badge.down{background:rgba(214,58,74,.1);color:var(--red);border:1px solid rgba(214,58,74,.2);}
+
+/* MARGIN BAR */
+.margin-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+.mc-top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:10px;}
+.mc-label{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);font-weight:500;}
+.mc-pct{font-family:'Instrument Serif',serif;font-size:24px;color:var(--text);letter-spacing:-.5px;}
+.bar-track{background:var(--border);border-radius:99px;height:5px;overflow:hidden;margin-bottom:8px;}
+.bar-fill{height:100%;border-radius:99px;transition:width .7s cubic-bezier(.34,1.56,.64,1);background:linear-gradient(90deg,var(--green2),var(--green));}
+.bar-fill.loss{background:linear-gradient(90deg,var(--red2),var(--red));}
+.mc-foot{display:flex;justify-content:space-between;font-size:10px;color:var(--text3);}
+.mc-foot span{color:var(--text2);}
+
+/* BREAKDOWN TABLE */
+.bk-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+.bk-row{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;border-bottom:1px solid var(--border);font-size:12px;transition:background .15s;}
+.bk-row:last-child{border-bottom:none;}
+.bk-row:hover{background:var(--card);}
+.bk-row.head{padding:7px 14px;background:var(--card);}
+.bk-head-txt{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);font-weight:600;}
+.bk-name{color:var(--text2);}
+.bk-val{font-family:'Geist Mono',monospace;font-size:12px;font-weight:500;}
+.bk-val.g{color:var(--green);}.bk-val.r{color:var(--red);}.bk-val.a{color:var(--accent);}.bk-val.o{color:var(--orange);}
+
+/* CHANNEL DASHBOARD CARDS */
+.ch-dash-grid{display:flex;flex-direction:column;gap:8px;margin-bottom:8px;}
+.ch-dash-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:13px 14px;box-shadow:0 1px 3px rgba(0,0,0,.04);cursor:pointer;transition:border-color .2s;}
+.ch-dash-card:hover{border-color:var(--border2);}
+.ch-dash-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.ch-dash-name{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;}
+.ch-dash-ico{font-size:18px;}
+.ch-dash-badge{font-family:'Geist Mono',monospace;font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;}
+.ch-dash-badge.profit{background:rgba(26,158,96,.1);color:var(--green);}
+.ch-dash-badge.loss{background:rgba(214,58,74,.1);color:var(--red);}
+.ch-dash-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;}
+.ch-stat{text-align:center;background:var(--card);border-radius:8px;padding:6px 4px;}
+.ch-stat-val{font-family:'Geist Mono',monospace;font-size:12px;font-weight:600;color:var(--text);}
+.ch-stat-lbl{font-size:8px;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-top:2px;}
+
+/* ORDERS DRAWER */
+.drawer-overlay{position:fixed;inset:0;background:rgba(0,0,0,.2);z-index:200;backdrop-filter:blur(3px);}
+.drawer-overlay.hidden{display:none;}
+.drawer{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-radius:20px 20px 0 0;border-top:1px solid var(--border);padding:0 0 40px;max-height:85vh;overflow-y:auto;z-index:201;animation:slideUp .3s ease;}
+@keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+.drawer-handle{width:36px;height:4px;background:var(--border2);border-radius:99px;margin:12px auto 0;}
+.drawer-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 12px;border-bottom:1px solid var(--border);}
+.drawer-title{font-family:'Instrument Serif',serif;font-size:18px;font-weight:400;}
+.drawer-close{background:none;border:1px solid var(--border);color:var(--text3);cursor:pointer;width:28px;height:28px;border-radius:8px;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.drawer-close:hover{border-color:var(--red);color:var(--red);}
+.drawer-body{padding:12px 14px;}
+.drawer-filter{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;}
+.dftab{padding:5px 11px;border-radius:99px;font-size:10px;font-family:'Geist',sans-serif;font-weight:500;border:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;transition:all .2s;}
+.dftab.active{background:var(--card);color:var(--text);border-color:var(--border2);}
+
+/* ENTRIES */
+.entries-page{padding:0 14px 80px;position:relative;z-index:1;}
+.list-toolbar{display:flex;justify-content:space-between;align-items:center;padding:18px 0 14px;border-bottom:1px solid var(--border);margin-bottom:14px;}
+.lt-title{font-family:'Instrument Serif',serif;font-size:22px;font-weight:400;}
+.lt-count{font-size:11px;color:var(--text3);margin-left:6px;font-family:'Geist Mono',monospace;}
+.filter-bar{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+.ftab{padding:5px 11px;border-radius:99px;font-size:11px;font-family:'Geist',sans-serif;font-weight:500;border:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;transition:all .2s;}
+.ftab.active{background:var(--card);color:var(--text);border-color:var(--border2);}
+.entry-list{display:flex;flex-direction:column;gap:7px;}
+
+/* ORDER ENTRY CARD */
+.order-entry{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;position:relative;overflow:hidden;transition:border-color .2s;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+.order-entry:hover{border-color:var(--border2);}
+.order-entry::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;}
+.order-entry.profit::before{background:linear-gradient(180deg,var(--green2),var(--green));}
+.order-entry.loss::before{background:linear-gradient(180deg,var(--red2),var(--red));}
+.oe-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px;}
+.oe-name{font-size:13px;font-weight:600;color:var(--text);letter-spacing:-.2px;}
+.oe-meta{font-size:10px;color:var(--text3);margin-top:2px;letter-spacing:.2px;}
+.oe-right{display:flex;align-items:center;gap:7px;}
+.oe-pl{font-family:'Geist Mono',monospace;font-size:14px;font-weight:600;}
+.order-entry.profit .oe-pl{color:var(--green);}
+.order-entry.loss .oe-pl{color:var(--red);}
+.oe-chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:7px;}
+.chip{padding:2px 8px;border-radius:5px;font-size:9px;color:var(--text3);background:var(--card);border:1px solid var(--border);font-family:'Geist Mono',monospace;}
+.chip b{color:var(--text);font-weight:500;}
+.ch-tag{padding:2px 8px;border-radius:5px;font-size:9px;font-weight:600;font-family:'Geist',sans-serif;}
+.toggle-bd{background:none;border:1px solid var(--border);color:var(--text3);font-size:10px;font-family:'Geist',sans-serif;cursor:pointer;padding:3px 9px;border-radius:6px;transition:all .2s;font-weight:500;}
+.toggle-bd:hover{border-color:var(--border2);color:var(--text2);}
+.oe-breakdown{display:none;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:10px;font-size:11px;margin-top:7px;}
+.oe-breakdown.open{display:block;}
+.bd-row{display:flex;justify-content:space-between;padding:2px 0;color:var(--text3);font-family:'Geist Mono',monospace;}
+.bd-row.bd-total{border-top:1px solid var(--border);margin-top:5px;padding-top:7px;font-size:12px;font-weight:600;color:var(--text);}
+
+/* MISC ENTRY */
+.misc-entry{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;position:relative;overflow:hidden;transition:border-color .2s;}
+.misc-entry::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;}
+.misc-entry.income::before{background:var(--green);}
+.misc-entry.expense::before{background:var(--red);}
+.misc-entry.cod-rem::before{background:var(--blue);}
+.me-name{font-size:13px;font-weight:600;color:var(--text);}
+.me-meta{font-size:10px;color:var(--text3);margin-top:2px;}
+.me-amt{font-family:'Geist Mono',monospace;font-size:13px;font-weight:600;margin-right:8px;}
+.misc-entry.income .me-amt{color:var(--green);}
+.misc-entry.expense .me-amt{color:var(--red);}
+.misc-entry.cod-rem .me-amt{color:var(--blue);}
+.del-btn{background:none;border:1px solid var(--border);color:var(--text3);cursor:pointer;width:25px;height:25px;border-radius:6px;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.del-btn:hover{border-color:var(--red);color:var(--red);}
+
+/* COD REMITTANCE */
+.rem-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+.rem-summary{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;border-bottom:1px solid var(--border);}
+.rem-stat{padding:12px;text-align:center;border-right:1px solid var(--border);}
+.rem-stat:last-child{border-right:none;}
+.rem-stat-val{font-family:'Geist Mono',monospace;font-size:14px;font-weight:600;}
+.rem-stat-lbl{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-top:2px;}
+.rem-entries{padding:8px;}
+.rem-entry{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;margin-bottom:5px;background:var(--card);border:1px solid var(--border);}
+.rem-entry:last-child{margin-bottom:0;}
+.re-left .re-channel{font-size:12px;font-weight:600;}
+.re-left .re-meta{font-size:10px;color:var(--text3);margin-top:1px;}
+.re-right{display:flex;align-items:center;gap:8px;}
+.re-amount{font-family:'Geist Mono',monospace;font-size:13px;font-weight:600;color:var(--blue);}
+.re-status{padding:2px 8px;border-radius:5px;font-size:9px;font-weight:600;}
+.re-status.pending{background:rgba(194,65,12,.1);color:var(--orange);}
+.re-status.received{background:rgba(26,158,96,.1);color:var(--green);}
+
+/* INVENTORY */
+.inv-page{padding:0 14px 80px;position:relative;z-index:1;}
+.inv-toolbar{display:flex;justify-content:space-between;align-items:center;padding:18px 0 14px;border-bottom:1px solid var(--border);margin-bottom:16px;}
+.inv-toolbar h2{font-family:'Instrument Serif',serif;font-size:22px;font-weight:400;}
+.inv-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;transition:border-color .2s;animation:fadeUp .3s ease both;box-shadow:0 1px 3px rgba(0,0,0,.04);margin-bottom:7px;}
+.inv-item:hover{border-color:var(--border2);}
+.inv-item.low-stock{border-left:3px solid var(--orange);}
+.inv-item.out-of-stock{border-left:3px solid var(--red);opacity:.7;}
+.ii-name{font-size:13px;font-weight:600;color:var(--text);}
+.ii-meta{font-size:10px;color:var(--text3);margin-top:2px;}
+.ii-right{display:flex;align-items:center;gap:8px;}
+.stock-badge{padding:3px 9px;border-radius:7px;font-family:'Geist Mono',monospace;font-size:11px;font-weight:600;}
+.stock-badge.ok{background:rgba(26,158,96,.1);color:var(--green);}
+.stock-badge.low{background:rgba(194,65,12,.1);color:var(--orange);}
+.stock-badge.out{background:rgba(214,58,74,.1);color:var(--red);}
+.ii-actions{display:flex;gap:5px;}
+.ia-btn{background:none;border:1px solid var(--border);color:var(--text3);cursor:pointer;width:26px;height:26px;border-radius:7px;font-size:12px;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.ia-btn:hover{border-color:var(--border2);color:var(--text);}
+.ia-btn.del:hover{border-color:var(--red);color:var(--red);}
+.ia-btn.edit:hover{border-color:var(--blue);color:var(--blue);}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.22);z-index:300;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px);}
+.modal-overlay.hidden{display:none;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:18px 18px 0 0;padding:20px 18px 36px;width:100%;max-width:500px;animation:slideUp .3s ease;max-height:90vh;overflow-y:auto;}
+.modal-title{font-family:'Instrument Serif',serif;font-size:20px;font-weight:400;margin-bottom:14px;}
+.modal-actions{display:flex;gap:10px;margin-top:14px;}
+.modal-actions .btn-primary{flex:1;}
+
+.empty{text-align:center;padding:40px 20px;color:var(--text3);}
+.empty-icon{font-size:32px;margin-bottom:10px;opacity:.4;}
+.empty-text{font-size:12px;line-height:1.8;}
+
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--surface);border:1px solid var(--border2);color:var(--text);padding:9px 18px;border-radius:99px;font-size:12px;font-family:'Geist',sans-serif;font-weight:500;transition:transform .3s cubic-bezier(.34,1.56,.64,1);z-index:999;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.1);}
+.toast.show{transform:translateX(-50%) translateY(0);}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.kpi:nth-child(1){animation-delay:.04s;}.kpi:nth-child(2){animation-delay:.08s;}.kpi:nth-child(3){animation-delay:.12s;}.kpi:nth-child(4){animation-delay:.16s;}
+
+/* ── ANALYTICS ── */
+.analytics-page{padding:0 14px 80px;position:relative;z-index:1;}
+.analytics-toolbar{padding:18px 0 14px;border-bottom:1px solid var(--border);margin-bottom:18px;}
+.analytics-toolbar h2{font-family:'Instrument Serif',serif;font-size:22px;font-weight:400;}
+.analytics-toolbar p{font-size:11px;color:var(--text3);margin-top:3px;}
+
+/* Period tabs */
+.period-tabs{display:flex;gap:5px;margin-bottom:14px;}
+.ptab{padding:5px 12px;border-radius:7px;font-size:11px;font-family:'Geist',sans-serif;font-weight:500;border:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;transition:all .2s;}
+.ptab.active{background:var(--card);color:var(--text);border-color:var(--border2);}
+
+/* Chart card */
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+.chart-title{font-size:12px;font-weight:600;color:var(--text);margin-bottom:4px;}
+.chart-sub{font-size:10px;color:var(--text3);margin-bottom:14px;}
+.chart-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.chart-wrap::-webkit-scrollbar{height:3px;}
+.chart-wrap::-webkit-scrollbar-track{background:var(--border);}
+.chart-wrap::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px;}
+
+/* Trend chart bars */
+.trend-chart{display:flex;align-items:flex-end;gap:4px;height:120px;min-width:100%;}
+.tc-col{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;min-width:32px;}
+.tc-bar-wrap{flex:1;width:100%;display:flex;flex-direction:column;justify-content:flex-end;position:relative;}
+.tc-bar{width:100%;border-radius:5px 5px 0 0;transition:height .5s cubic-bezier(.34,1.56,.64,1);min-height:2px;cursor:pointer;position:relative;}
+.tc-bar.profit-bar{background:linear-gradient(180deg,var(--green),var(--green2));}
+.tc-bar.loss-bar{background:linear-gradient(180deg,var(--red),var(--red2));}
+.tc-bar:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:var(--text);color:#fff;font-size:9px;padding:3px 7px;border-radius:5px;white-space:nowrap;z-index:10;font-family:'Geist Mono',monospace;}
+.tc-label{font-size:8px;color:var(--text3);text-align:center;white-space:nowrap;}
+
+/* Channel compare bars */
+.ch-compare{display:flex;flex-direction:column;gap:8px;}
+.cc-row{display:flex;align-items:center;gap:10px;}
+.cc-name{font-size:11px;font-weight:500;color:var(--text2);width:70px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cc-bar-wrap{flex:1;background:var(--border);border-radius:99px;height:8px;overflow:hidden;}
+.cc-bar{height:100%;border-radius:99px;transition:width .6s cubic-bezier(.34,1.56,.64,1);}
+.cc-val{font-family:'Geist Mono',monospace;font-size:11px;font-weight:500;width:60px;text-align:right;flex-shrink:0;}
+
+/* Product leaderboard */
+.prod-lb{display:flex;flex-direction:column;gap:6px;}
+.plb-row{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border-radius:10px;border:1px solid var(--border);}
+.plb-rank{font-family:'Instrument Serif',serif;font-size:18px;color:var(--text3);width:24px;flex-shrink:0;text-align:center;}
+.plb-rank.gold{color:#f59e0b;}
+.plb-rank.silver{color:#9ca3af;}
+.plb-rank.bronze{color:#b45309;}
+.plb-info{flex:1;}
+.plb-name{font-size:12px;font-weight:600;color:var(--text);}
+.plb-meta{font-size:10px;color:var(--text3);margin-top:1px;}
+.plb-profit{font-family:'Geist Mono',monospace;font-size:13px;font-weight:600;}
+
+/* Break-even card */
+.be-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+.be-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;}
+.be-label{font-size:12px;font-weight:600;color:var(--text);}
+.be-sub{font-size:10px;color:var(--text3);margin-top:2px;}
+.be-value{font-family:'Instrument Serif',serif;font-size:28px;font-weight:400;text-align:right;}
+.be-value.safe{color:var(--green);}
+.be-value.warn{color:var(--orange);}
+.be-value.danger{color:var(--red);}
+.be-row{display:flex;justify-content:space-between;padding:6px 0;font-size:12px;border-bottom:1px solid var(--border);}
+.be-row:last-child{border-bottom:none;}
+.be-row span:first-child{color:var(--text2);}
+.be-row span:last-child{font-family:'Geist Mono',monospace;font-weight:500;}
+.be-inputs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+.be-input{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-family:'Geist',sans-serif;font-size:13px;outline:none;transition:border-color .2s;width:100%;}
+.be-input:focus{border-color:var(--accent2);}
+.be-input-lbl{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--text3);font-weight:500;margin-bottom:4px;display:block;}
+
+
+/* ── TEMPLATES / DRAFTS / BULK ── */
+.tpl-grid{display:flex;flex-direction:column;gap:6px;margin-bottom:4px;}
+.tpl-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:border-color .2s;}
+.tpl-item:hover{border-color:var(--accent2);}
+.tpl-ico{font-size:18px;flex-shrink:0;}
+.tpl-info{flex:1;}
+.tpl-name{font-size:12px;font-weight:600;color:var(--text);}
+.tpl-meta{font-size:10px;color:var(--text3);margin-top:1px;}
+.tpl-actions{display:flex;gap:5px;}
+.tpl-load-btn{padding:4px 10px;border-radius:7px;border:1px solid var(--accent2);background:transparent;color:var(--accent);font-size:10px;font-weight:600;cursor:pointer;font-family:'Geist',sans-serif;transition:all .2s;}
+.tpl-load-btn:hover{background:var(--accent);color:#fff;}
+.tpl-del-btn{background:none;border:1px solid var(--border);color:var(--text3);cursor:pointer;width:24px;height:24px;border-radius:6px;font-size:13px;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.tpl-del-btn:hover{border-color:var(--red);color:var(--red);}
+
+.draft-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;cursor:pointer;transition:border-color .2s;}
+.draft-item:hover{border-color:#f59e0b;}
+.draft-name{font-size:12px;font-weight:600;color:var(--text);}
+.draft-meta{font-size:10px;color:var(--text3);margin-top:1px;}
+
+.bulk-row{display:flex;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:12px;}
+.bulk-label{font-size:12px;color:var(--text2);flex:1;}
+.bulk-input{width:70px;background:var(--surface);border:1.5px solid var(--accent2);border-radius:8px;padding:6px 10px;font-family:'Geist Mono',monospace;font-size:14px;font-weight:600;color:var(--accent);text-align:center;outline:none;}
+.bulk-note{font-size:10px;color:var(--text3);margin-bottom:12px;margin-top:-6px;}
+
+.save-tpl-row{display:flex;gap:8px;margin-top:10px;}
+.save-tpl-input{flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-family:'Geist',sans-serif;font-size:12px;color:var(--text);outline:none;transition:border-color .2s;}
+.save-tpl-input:focus{border-color:var(--accent2);}
+.save-tpl-btn{padding:8px 14px;border-radius:8px;border:1px solid var(--accent2);background:transparent;color:var(--accent);font-size:11px;font-weight:600;cursor:pointer;font-family:'Geist',sans-serif;transition:all .2s;white-space:nowrap;}
+.save-tpl-btn:hover{background:var(--accent);color:#fff;}
+.save-draft-btn{padding:8px 14px;border-radius:8px;border:1px solid #f59e0b;background:transparent;color:#b45309;font-size:11px;font-weight:600;cursor:pointer;font-family:'Geist',sans-serif;transition:all .2s;white-space:nowrap;}
+.save-draft-btn:hover{background:#fef3c7;}
+
+
+/* ── FINANCIAL PAGE ── */
+.fin-page{padding:0 14px 80px;position:relative;z-index:1;}
+.fin-toolbar{padding:18px 0 14px;border-bottom:1px solid var(--border);margin-bottom:16px;}
+.fin-toolbar h2{font-family:'Instrument Serif',serif;font-size:22px;font-weight:400;}
+.fin-toolbar p{font-size:11px;color:var(--text3);margin-top:3px;}
+
+/* Period filter tabs */
+.fp-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:14px;}
+.fptab{padding:5px 11px;border-radius:7px;font-size:11px;font-family:'Geist',sans-serif;font-weight:500;border:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;transition:all .2s;}
+.fptab.active{background:var(--card);color:var(--text);border-color:var(--border2);}
+.date-range-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+.date-input{width:100%;background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:8px 12px;color:var(--text);font-family:'Geist',sans-serif;font-size:12px;outline:none;transition:border-color .2s;}
+.date-input:focus{border-color:var(--accent2);}
+
+/* COD vs Prepaid comparison */
+.compare-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+.compare-title{font-size:12px;font-weight:600;color:var(--text);margin-bottom:12px;}
+.compare-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.cmp-col{border-radius:12px;padding:14px 12px;text-align:center;}
+.cmp-col.cod-col{background:rgba(37,99,235,.06);border:1px solid rgba(37,99,235,.15);}
+.cmp-col.pre-col{background:rgba(124,58,237,.06);border:1px solid rgba(124,58,237,.15);}
+.cmp-col-title{font-size:10px;font-weight:600;letter-spacing:.5px;margin-bottom:10px;}
+.cmp-col.cod-col .cmp-col-title{color:var(--blue);}
+.cmp-col.pre-col .cmp-col-title{color:var(--purple);}
+.cmp-stat{margin-bottom:8px;}
+.cmp-stat-val{font-family:'Geist Mono',monospace;font-size:15px;font-weight:600;color:var(--text);}
+.cmp-stat-lbl{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-top:1px;}
+.cmp-winner{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px;background:var(--card);border-radius:10px;margin-top:10px;font-size:11px;font-weight:600;}
+
+/* Pie chart */
+.pie-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+.pie-title{font-size:12px;font-weight:600;color:var(--text);margin-bottom:12px;}
+.pie-wrap{display:flex;align-items:center;gap:16px;}
+.pie-svg{flex-shrink:0;}
+.pie-legend{flex:1;display:flex;flex-direction:column;gap:6px;}
+.pie-leg-row{display:flex;align-items:center;gap:8px;}
+.pie-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0;}
+.pie-leg-name{font-size:11px;color:var(--text2);flex:1;}
+.pie-leg-val{font-family:'Geist Mono',monospace;font-size:11px;font-weight:500;color:var(--text);}
+.pie-leg-pct{font-size:10px;color:var(--text3);min-width:30px;text-align:right;}
+
+/* GST field */
+.gst-note{font-size:10px;color:var(--green);background:rgba(26,158,96,.07);border:1px solid rgba(26,158,96,.15);border-radius:8px;padding:6px 10px;margin-top:8px;display:none;}
+
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <span class="nav-brand">P&L</span>
+  <button class="nav-tab active" onclick="showPage('dashboard')">Dashboard</button>
+  <button class="nav-tab" onclick="showPage('order')">+ Order</button>
+  <button class="nav-tab" onclick="showPage('remittance')">COD Remit</button>
+  <button class="nav-tab" onclick="showPage('inventory')">Inventory</button>
+  <button class="nav-tab" onclick="showPage('misc')">Misc</button>
+  <button class="nav-tab" onclick="showPage('entries')">Entries</button>
+  <button class="nav-tab" onclick="showPage('analytics')">📈 Analytics</button>
+  <button class="nav-tab" onclick="showPage('financial')">💰 Finance</button>
+</nav>
+
+<!-- ═══════════════ DASHBOARD ═══════════════ -->
+<div class="page active" id="page-dashboard">
+<div class="pg">
+  <div class="hero">
+    <div class="hero-label">Net Profit / Loss</div>
+    <div class="hero-amount positive" id="d-profit">₹0</div>
+    <div class="hero-sub">
+      <span id="d-hero-badge" class="hero-badge up">↑ 0%</span>
+      <span id="d-hero-sub">No orders yet</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;">
+      <button onclick="showPage('order')" style="padding:10px;border-radius:10px;border:none;background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;font-family:Geist,sans-serif;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">＋ Add Order</button>
+      <button onclick="openQuickOrder()" id="dash-quick-btn" style="padding:10px;border-radius:10px;border:1.5px dashed var(--border2);background:transparent;color:var(--text2);font-family:Geist,sans-serif;font-size:12px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .2s;">⚡ Quick Add</button>
+    </div>
+  </div>
+
+  <!-- Dashboard period filter -->
+  <div class="fp-tabs" style="margin-top:14px;" id="dash-period-tabs">
+    <button class="fptab active" onclick="setDashPeriod('all',this)">All Time</button>
+    <button class="fptab" onclick="setDashPeriod('today',this)">Today</button>
+    <button class="fptab" onclick="setDashPeriod('week',this)">This Week</button>
+    <button class="fptab" onclick="setDashPeriod('month',this)">This Month</button>
+    <button class="fptab" onclick="setDashPeriod('custom',this)">Custom</button>
+  </div>
+  <div class="date-range-row" id="dash-custom-dates" style="display:none;">
+    <div><label style="font-size:9px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:4px;">From</label><input class="date-input" type="date" id="dash-date-from" oninput="renderDashboard()" /></div>
+    <div><label style="font-size:9px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:4px;">To</label><input class="date-input" type="date" id="dash-date-to" oninput="renderDashboard()" /></div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="kpi-glow g"></div><span class="kpi-icon">💰</span><div class="kpi-label">Total Revenue</div><div class="kpi-value g" id="d-revenue">₹0</div></div>
+    <div class="kpi"><div class="kpi-glow r"></div><span class="kpi-icon">📤</span><div class="kpi-label">Total Costs</div><div class="kpi-value r" id="d-costs">₹0</div></div>
+  </div>
+  <div class="kpi-row three">
+    <div class="kpi"><div class="kpi-glow b"></div><span class="kpi-icon">📦</span><div class="kpi-label">Orders</div><div class="kpi-value b" id="d-orders">0</div></div>
+    <div class="kpi"><div class="kpi-glow p"></div><span class="kpi-icon">🔢</span><div class="kpi-label">Units Sold</div><div class="kpi-value p" id="d-units">0</div></div>
+    <div class="kpi"><div class="kpi-glow a"></div><span class="kpi-icon">⌀</span><div class="kpi-label">Avg Profit</div><div class="kpi-value a" id="d-avg">₹0</div></div>
+  </div>
+
+  <!-- COD Remittance Summary -->
+  <div class="sh"><div class="sh-line"></div><div class="sh-text">COD Remittance</div><div class="sh-line"></div></div>
+  <div class="kpi-row three">
+    <div class="kpi"><div class="kpi-glow b"></div><span class="kpi-icon">🔄</span><div class="kpi-label">COD Collected</div><div class="kpi-value b" id="d-cod-total">₹0</div></div>
+    <div class="kpi"><div class="kpi-glow o"></div><span class="kpi-icon">⏳</span><div class="kpi-label">Pending</div><div class="kpi-value o" id="d-cod-pending">₹0</div></div>
+    <div class="kpi"><div class="kpi-glow g"></div><span class="kpi-icon">✅</span><div class="kpi-label">Received</div><div class="kpi-value g" id="d-cod-received">₹0</div></div>
+  </div>
+
+  <!-- Profit Margin -->
+  <div class="sh"><div class="sh-line"></div><div class="sh-text">Profit Margin</div><div class="sh-line"></div></div>
+  <div class="margin-card">
+    <div class="mc-top"><div class="mc-label">Margin Rate</div><div class="mc-pct" id="d-margin-pct">0%</div></div>
+    <div class="bar-track"><div class="bar-fill" id="d-bar" style="width:0%"></div></div>
+    <div class="mc-foot"><span>Revenue: <span id="mc-rev">₹0</span></span><span>Costs: <span id="mc-cost">₹0</span></span></div>
+  </div>
+
+  <!-- Sales Channels -->
+  <div class="sh"><div class="sh-line"></div><div class="sh-text">Sales by Channel</div><div class="sh-line"></div></div>
+  <div class="ch-dash-grid" id="ch-dash-grid">
+    <div class="empty"><div class="empty-icon">📡</div><div class="empty-text">No orders yet</div></div>
+  </div>
+
+  <!-- Order Breakdown -->
+  <div class="sh"><div class="sh-line"></div><div class="sh-text">Order Breakdown</div><div class="sh-line"></div></div>
+  <div class="bk-card">
+    <div class="bk-row head"><span class="bk-head-txt">Category</span><span class="bk-head-txt">Amount</span></div>
+    <div class="bk-row"><span class="bk-name">COD Revenue</span><span class="bk-val g" id="d-cod-rev">₹0</span></div>
+    <div class="bk-row"><span class="bk-name">Prepaid Revenue</span><span class="bk-val g" id="d-pre-rev">₹0</span></div>
+    <div class="bk-row"><span class="bk-name">COD Shipping</span><span class="bk-val r" id="d-cod-ship">₹0</span></div>
+    <div class="bk-row"><span class="bk-name">Prepaid Shipping</span><span class="bk-val r" id="d-pre-ship">₹0</span></div>
+    <div class="bk-row"><span class="bk-name">Product Cost</span><span class="bk-val r" id="d-prod-cost">₹0</span></div>
+    <div class="bk-row"><span class="bk-name">Ad Spend</span><span class="bk-val r" id="d-ad-spend">₹0</span></div>
+    <div class="bk-row"><span class="bk-name">Returns / Refunds</span><span class="bk-val r" id="d-returns">₹0</span></div>
+    <div class="bk-row"><span class="bk-name">Inventory Value</span><span class="bk-val o" id="d-inv-val">₹0</span></div>
+  </div>
+
+  <div class="sh"><div class="sh-line"></div><div class="sh-text">Inventory Status</div><div class="sh-line"></div></div>
+  <div class="kpi-row three">
+    <div class="kpi"><div class="kpi-glow b"></div><span class="kpi-icon">📋</span><div class="kpi-label">Products</div><div class="kpi-value b" id="d-inv-total">0</div></div>
+    <div class="kpi"><div class="kpi-glow o"></div><span class="kpi-icon">⚠️</span><div class="kpi-label">Low Stock</div><div class="kpi-value o" id="d-inv-low">0</div></div>
+    <div class="kpi"><div class="kpi-glow r"></div><span class="kpi-icon">❌</span><div class="kpi-label">Out of Stock</div><div class="kpi-value r" id="d-inv-out">0</div></div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════ ORDER PAGE ═══════════════ -->
+<div class="page" id="page-order">
+<div class="pg">
+  <div class="pg-head"><h2>Add Order</h2><p>Product Sale Entry</p></div>
+
+  <!-- Action row: Quick, Templates, Drafts, Bulk -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+    <button class="quick-btn" style="margin-bottom:0;" onclick="openQuickOrder()">⚡ Quick Add</button>
+    <button class="quick-btn" style="margin-bottom:0;border-color:#f59e0b;color:#b45309;" onclick="openDraftsModal()">📝 Drafts <span id="draft-badge" style="background:#fde68a;color:#b45309;border-radius:99px;padding:1px 6px;font-size:9px;margin-left:4px;font-weight:700;">0</span></button>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+    <button class="quick-btn" style="margin-bottom:0;border-color:var(--purple);color:var(--purple);" onclick="openTemplatesModal()">📋 Templates <span id="tpl-badge" style="background:rgba(124,58,237,.1);color:var(--purple);border-radius:99px;padding:1px 6px;font-size:9px;margin-left:4px;font-weight:700;">0</span></button>
+    <button class="quick-btn" style="margin-bottom:0;border-color:var(--blue);color:var(--blue);" onclick="toggleBulkMode()">🔢 Bulk Mode</button>
+  </div>
+
+  <!-- Bulk mode row (hidden by default) -->
+  <div id="bulk-mode-row" style="display:none;">
+    <div class="bulk-row">
+      <span class="bulk-label">📦 Add this order</span>
+      <input class="bulk-input" type="number" id="bulk-count" value="1" min="1" max="999" />
+      <span style="font-size:12px;color:var(--text2);">times</span>
+    </div>
+    <div class="bulk-note">⚡ All N orders will be added at once with the same details</div>
+  </div>
+
+  <!-- Sales Channel -->
+  <div class="form-block">
+    <div class="fbt">Sales Channel</div>
+    <div class="channel-grid" id="channel-grid">
+
+<button class="ch-pill" onclick="selectChannel('Amazon')" data-ch="Amazon">
+  <span class="ch-ico">
+    <img src="ama.png" width="25" height="25">
+  </span>
+  Amazon
+</button>
+
+<button class="ch-pill" onclick="selectChannel('Meesho')" data-ch="Meesho">
+  <span class="ch-ico">
+    <img src="mee.png" width="25" height="25">
+  </span>
+  Meesho
+</button>
+
+<button class="ch-pill" onclick="selectChannel('Flipkart')" data-ch="Flipkart">
+  <span class="ch-ico">
+    <img src="flip.png" width="25" height="25">
+  </span>
+  Flipkart
+</button>
+
+<button class="ch-pill" onclick="selectChannel('WhatsApp')" data-ch="WhatsApp">
+  <span class="ch-ico">
+    <img src="what.png" width="25" height="25">
+  </span>
+  WhatsApp
+</button>
+
+<button class="ch-pill" onclick="selectChannel('Website')" data-ch="Website">
+  <span class="ch-ico">🌐</span>
+
+  Website
+</button>
+
+<button class="ch-pill" onclick="selectChannel('Walk-in')" data-ch="Walk-in">
+  <span class="ch-ico">
+<img src="shop.png" width="25" height="25">
+</span>
+  Walk-in
+</button>
+
+<button class="ch-pill" onclick="selectChannel('Instagram')" data-ch="Instagram">
+  <span class="ch-ico">
+    <img src="instagram.png" width="25" height="25">
+  </span>
+  Instagram
+</button>
+
+<button class="ch-pill" onclick="selectChannel('Shiprocket')" data-ch="Shiprocket">
+  <span class="ch-ico">
+    <img src="ship.png" width="25" height="25">
+  </span>
+  Shiprocket
+</button>
+
+<button class="ch-pill" onclick="selectChannel('Other')" data-ch="Other">
+  <span class="ch-ico">📦</span>
+  Other
+
+    </div>
+  </div>
+
+  <!-- Product -->
+  <div class="form-block">
+    <div class="fbt">Product</div>
+    <div class="field">
+      <label>Select from Inventory (optional)</label>
+      <select id="o-inv-select" onchange="selectInventoryProduct()">
+        <option value="">— Pick a product or enter manually —</option>
+      </select>
+    </div>
+    <div id="o-selected-prod" style="display:none"></div>
+    <div class="field"><label>Product Name</label><input type="text" id="o-name" placeholder="e.g. LED Pendant Light" /></div>
+    <div class="row2">
+      <div class="field"><label>Selling Price (₹)</label><input type="number" id="o-price" placeholder="0.00" min="0" oninput="calcPreview()" /></div>
+      <div class="field"><label>Quantity</label><input type="number" id="o-qty" placeholder="1" min="1" value="1" oninput="calcPreview();checkStock()" /></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Product Cost / Unit (₹)</label><input type="number" id="o-cost" placeholder="0.00" min="0" oninput="calcPreview()" /></div>
+      <div class="field"><label>Payment Type</label>
+        <select id="o-payment" onchange="toggleShipping();calcPreview()">
+          <option value="cod">COD</option>
+          <option value="prepaid">Prepaid</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shipping -->
+  <div class="form-block">
+    <div class="fbt">Shipping</div>
+
+    <!-- Aggregator pills -->
+    <div style="font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--text3);font-weight:500;margin-bottom:6px;">Aggregator</div>
+<div class="channel-grid" id="agg-grid" style="margin-bottom:12px;">
+
+  <button class="ch-pill" onclick="selectAgg(this,'Shiprocket')" data-agg="Shiprocket">
+    <span class="ch-ico">
+      <img src="ship.png" width="30" height="30">
+    </span>
+    Shiprocket
+  </button>
+
+  <button class="ch-pill" onclick="selectAgg(this,'Delhivery')" data-agg="Delhivery">
+    <span class="ch-ico">
+      <img src="delhivery.png" width="30" height="30">
+    </span>
+    Delhivery
+  </button>
+
+  <button class="ch-pill" onclick="selectAgg(this,'Nimbus Post')" data-agg="Nimbus Post">
+    <span class="ch-ico">
+      <img src="nimbus.png" width="30" height="30">
+    </span>
+    Nimbus Post
+  </button>
+
+  <button class="ch-pill" onclick="selectAgg(this,'Amazon Shipping')" data-agg="Amazon Shipping">
+    <span class="ch-ico">
+      <img src="amazonshipping.png" width="30" height="30">
+    </span>
+    Amazon Ship
+  </button>
+
+</div>
+
+    <!-- Courier partner pills -->
+    <div style="font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--text3);font-weight:500;margin-bottom:6px;">Courier Partner</div>
+    <div class="channel-grid" id="courier-grid" style="margin-bottom:12px;">
+
+  <button class="ch-pill" onclick="selectCourier(this,'Delhivery')" data-courier="Delhivery">
+    <span class="ch-ico">
+      <img src="delhivery.png" width="30" height="30">
+    </span>
+    Delhivery
+  </button>
+
+  <button class="ch-pill" onclick="selectCourier(this,'BlueDart')" data-courier="BlueDart">
+    <span class="ch-ico">
+      <img src="bluedart.png" width="30" height="30">
+    </span>
+    BlueDart
+  </button>
+
+  <button class="ch-pill" onclick="selectCourier(this,'DTDC')" data-courier="DTDC">
+    <span class="ch-ico">
+      <img src="dtdc.png" width="30" height="30">
+    </span>
+    DTDC
+  </button>
+
+  <button class="ch-pill" onclick="selectCourier(this,'XpressBees')" data-courier="XpressBees">
+    <span class="ch-ico">
+      <img src="xpressbees.png" width="30" height="30">
+    </span>
+    XpressBees
+  </button>
+
+  <button class="ch-pill" onclick="selectCourier(this,'Ecom Express')" data-courier="Ecom Express">
+    <span class="ch-ico">
+      <img src="ecomexpress.png" width="30" height="30">
+    </span>
+    Ecom Express
+  </button>
+
+  <button class="ch-pill" onclick="selectCourier(this,'Ekart')" data-courier="Ekart">
+    <span class="ch-ico">
+      <img src="ekart.png" width="30" height="30">
+    </span>
+    Ekart
+  </button>
+
+  <button class="ch-pill" onclick="selectCourier(this,'Amazon Shipping')" data-courier="Amazon Shipping">
+    <span class="ch-ico">
+      <img src="amazonshipping.png" width="30" height="30">
+    </span>
+    Amazon
+  </button>
+
+  <button class="ch-pill" onclick="selectCourier(this,'India Post')" data-courier="India Post">
+    <span class="ch-ico">
+      <img src="indiapost.png" width="30" height="30">
+    </span>
+    India Post
+  </button>
+
+  <button class="ch-pill" onclick="selectCourier(this,'Other')" data-courier="Other">
+    <span class="ch-ico">📦</span>
+    Other
+  </button>
+
+</div>
+    </div>
+
+    <div class="row2">
+      <div class="field" id="field-cod-ship"><label>COD Shipping (₹)</label><input type="number" id="o-cod-ship" placeholder="0.00" min="0" value="0" oninput="calcPreview()" /></div>
+      <div class="field" id="field-pre-ship" style="display:none"><label>Prepaid Shipping (₹)</label><input type="number" id="o-pre-ship" placeholder="0.00" min="0" value="0" oninput="calcPreview()" /></div>
+      <div class="field" id="field-cod-fee"><label>COD Handling Fee (₹)</label><input type="number" id="o-cod-fee" placeholder="0.00" min="0" value="0" oninput="calcPreview()" /></div>
+    </div>
+  </div>
+
+  <!-- Deductions -->
+  <div class="form-block">
+    <div class="fbt">Deductions</div>
+    <div class="row2">
+      <div class="field"><label>Platform Fee (₹)</label><input type="number" id="o-platform" placeholder="0.00" min="0" value="0" oninput="calcPreview()" /></div>
+      <div class="field"><label>Ad Spend / Order (₹)</label><input type="number" id="o-ads" placeholder="0.00" min="0" value="0" oninput="calcPreview()" /></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Return / Refund (₹)</label><input type="number" id="o-return" placeholder="0.00" min="0" value="0" oninput="calcPreview()" /></div>
+      <div class="field"><label>Other Deduction (₹)</label><input type="number" id="o-other" placeholder="0.00" min="0" value="0" oninput="calcPreview()" /></div>
+    </div>
+    <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+      <div class="row2">
+        <div class="field">
+          <label>GST % (optional)</label>
+          <input type="number" id="o-gst" placeholder="0 — e.g. 18" min="0" max="100" step="0.1" value="0" oninput="calcPreview();updateGstNote()" />
+        </div>
+        <div class="field">
+          <label>GST Mode</label>
+          <select id="o-gst-mode" onchange="calcPreview();updateGstNote()">
+            <option value="inclusive">Inclusive (MRP includes GST)</option>
+            <option value="exclusive">Exclusive (add GST on top)</option>
+          </select>
+        </div>
+      </div>
+      <div class="gst-note" id="gst-note"></div>
+    </div>
+  </div>
+
+  <!-- Preview + Submit -->
+  <div class="form-block">
+    <div class="fbt">Live Preview</div>
+    <div class="preview-card">
+      <div class="pv-row"><span>Revenue</span><span class="pv-val" id="pv-rev" style="color:var(--green)">₹0</span></div>
+      <div class="pv-row"><span>Product Cost</span><span class="pv-val" id="pv-cost" style="color:var(--red)">-₹0</span></div>
+      <div class="pv-row"><span>Shipping</span><span class="pv-val" id="pv-ship" style="color:var(--red)">-₹0</span></div>
+      <div class="pv-row"><span>COD Fee</span><span class="pv-val" id="pv-codfee" style="color:var(--red)">-₹0</span></div>
+      <div class="pv-row"><span>Platform Fee</span><span class="pv-val" id="pv-plat" style="color:var(--red)">-₹0</span></div>
+      <div class="pv-row"><span>Ad Spend</span><span class="pv-val" id="pv-ads" style="color:var(--red)">-₹0</span></div>
+      <div class="pv-row"><span>Returns</span><span class="pv-val" id="pv-ret" style="color:var(--red)">-₹0</span></div>
+      <div class="pv-row"><span>Other</span><span class="pv-val" id="pv-oth" style="color:var(--red)">-₹0</span></div>
+      <div class="pv-row pv-total"><span>Net Profit</span><span class="pv-val" id="pv-net">₹0</span></div>
+    </div>
+    <button class="btn-primary" onclick="addOrder()">Add Order →</button>
+    <div class="save-tpl-row" style="margin-top:8px;">
+      <input class="save-tpl-input" type="text" id="tpl-name-input" placeholder="Template name (optional)…" />
+      <button class="save-tpl-btn" onclick="saveAsTemplate()">💾 Save Template</button>
+      <button class="save-draft-btn" onclick="saveAsDraft()">📝 Save Draft</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════ COD REMITTANCE ═══════════════ -->
+<div class="page" id="page-remittance">
+<div class="pg">
+  <div class="pg-head"><h2>COD Remittance</h2><p>Track cash collection from platforms</p></div>
+
+  <div class="kpi-row three" style="margin-bottom:16px;">
+    <div class="kpi"><div class="kpi-glow b"></div><span class="kpi-icon">💵</span><div class="kpi-label">Total COD</div><div class="kpi-value b" id="r-total">₹0</div></div>
+    <div class="kpi"><div class="kpi-glow o"></div><span class="kpi-icon">⏳</span><div class="kpi-label">Pending</div><div class="kpi-value o" id="r-pending">₹0</div></div>
+    <div class="kpi"><div class="kpi-glow g"></div><span class="kpi-icon">✅</span><div class="kpi-label">Received</div><div class="kpi-value g" id="r-received">₹0</div></div>
+  </div>
+
+  <!-- Add Remittance -->
+  <div class="form-block">
+    <div class="fbt">Add Remittance Entry</div>
+    <div class="row2">
+      <div class="field"><label>Channel / Platform</label>
+        <select id="rem-channel">
+          <option>Amazon</option><option>Meesho</option><option>Flipkart</option>
+          <option>Shiprocket</option><option>WhatsApp</option><option>Website</option><option>Other</option>
+        </select>
+      </div>
+      <div class="field"><label>Amount (₹)</label><input type="number" id="rem-amount" placeholder="0.00" min="0" /></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Reference / UTR</label><input type="text" id="rem-ref" placeholder="e.g. UTR12345" /></div>
+      <div class="field"><label>Status</label>
+        <select id="rem-status">
+          <option value="pending">Pending</option>
+          <option value="received">Received</option>
+        </select>
+      </div>
+    </div>
+    <div class="field"><label>Note (optional)</label><input type="text" id="rem-note" placeholder="e.g. Week 1 settlement" /></div>
+    <button class="btn-primary" onclick="addRemittance()">Add Entry →</button>
+  </div>
+
+  <!-- Remittance List -->
+  <div class="rem-card">
+    <div class="bk-row head"><span class="bk-head-txt">Channel</span><span class="bk-head-txt">Amount · Status</span></div>
+    <div id="rem-list"><div style="padding:20px;text-align:center;font-size:12px;color:var(--text3);">No entries yet</div></div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════ INVENTORY ═══════════════ -->
+<div class="page" id="page-inventory">
+<div class="inv-page">
+  <div class="inv-toolbar">
+    <h2>Inventory</h2>
+    <button class="btn-primary" style="width:auto;padding:8px 14px;font-size:11px;" onclick="openAddProduct()">+ Add Product</button>
+  </div>
+  <div class="kpi-row three" style="margin-bottom:16px;">
+    <div class="kpi"><div class="kpi-glow b"></div><span class="kpi-icon">📋</span><div class="kpi-label">Products</div><div class="kpi-value b" id="inv-total">0</div></div>
+    <div class="kpi"><div class="kpi-glow o"></div><span class="kpi-icon">⚠️</span><div class="kpi-label">Low Stock</div><div class="kpi-value o" id="inv-low">0</div></div>
+    <div class="kpi"><div class="kpi-glow r"></div><span class="kpi-icon">❌</span><div class="kpi-label">Out of Stock</div><div class="kpi-value r" id="inv-out">0</div></div>
+  </div>
+  <div id="inv-grid"><div class="empty"><div class="empty-icon">📦</div><div class="empty-text">No products yet.</div></div></div>
+</div>
+</div>
+
+<!-- ═══════════════ MISC ═══════════════ -->
+<div class="page" id="page-misc">
+<div class="pg">
+  <div class="pg-head"><h2>Misc Entry</h2><p>Other Income & Expenses</p></div>
+  <div class="form-block">
+    <div class="fbt">Entry Type</div>
+    <div class="type-toggle">
+      <button class="tt-btn ti" id="m-btn-i" onclick="setMiscType('income')">↑ Income</button>
+      <button class="tt-btn" id="m-btn-e" onclick="setMiscType('expense')">↓ Expense</button>
+    </div>
+    <div class="field"><label>Description</label><input type="text" id="m-name" placeholder="e.g. Monthly Ad Spend, Salary…" /></div>
+    <div class="row2">
+      <div class="field"><label>Amount (₹)</label><input type="number" id="m-amount" placeholder="0.00" min="0" /></div>
+      <div class="field"><label>Category</label>
+        <select id="m-category">
+          <option>Marketing & Ads</option><option>Salaries</option><option>Rent & Utilities</option>
+          <option>Software & Tools</option><option>Packaging</option><option>Other</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="addMisc()">Add Entry →</button>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════ ENTRIES ═══════════════ -->
+<div class="page" id="page-entries">
+<div class="entries-page">
+  <div class="list-toolbar">
+    <div><span class="lt-title">Entries</span><span class="lt-count" id="entry-count">0</span></div>
+    <button class="btn-ghost" onclick="clearAll()">Clear All</button>
+  </div>
+  <div class="filter-bar">
+    <button class="ftab active" onclick="setFilter('all',this)">All</button>
+    <button class="ftab" onclick="setFilter('order',this)">Orders</button>
+    <button class="ftab" onclick="setFilter('income',this)">Income</button>
+    <button class="ftab" onclick="setFilter('expense',this)">Expense</button>
+    <button class="ftab" onclick="setFilter('remittance',this)">COD Remit</button>
+  </div>
+  <div class="entry-list" id="entry-list"></div>
+</div>
+</div>
+
+
+<!-- ═══════════════ ANALYTICS ═══════════════ -->
+<div class="page" id="page-analytics">
+<div class="analytics-page">
+  <div class="analytics-toolbar">
+    <h2>Analytics</h2>
+    <p>Insights & performance breakdown</p>
+  </div>
+
+  <!-- Period selector -->
+  <div class="period-tabs">
+    <button class="ptab active" onclick="setAnalyticsPeriod('7',this)">7 Days</button>
+    <button class="ptab" onclick="setAnalyticsPeriod('30',this)">30 Days</button>
+    <button class="ptab" onclick="setAnalyticsPeriod('90',this)">90 Days</button>
+    <button class="ptab" onclick="setAnalyticsPeriod('all',this)">All Time</button>
+  </div>
+
+  <!-- Summary KPIs -->
+  <div class="kpi-row three" id="an-kpi-row" style="margin-bottom:14px;">
+    <div class="kpi"><div class="kpi-glow g"></div><span class="kpi-icon">📈</span><div class="kpi-label">Period Profit</div><div class="kpi-value g" id="an-profit">₹0</div></div>
+    <div class="kpi"><div class="kpi-glow b"></div><span class="kpi-icon">📦</span><div class="kpi-label">Orders</div><div class="kpi-value b" id="an-orders">0</div></div>
+    <div class="kpi"><div class="kpi-glow a"></div><span class="kpi-icon">⌀</span><div class="kpi-label">Avg/Order</div><div class="kpi-value a" id="an-avg">₹0</div></div>
+  </div>
+
+  <!-- Profit Trend Chart -->
+  <div class="chart-card">
+    <div class="chart-title">Profit Trend</div>
+    <div class="chart-sub" id="trend-sub">Daily profit over period</div>
+    <div class="chart-wrap">
+      <div class="trend-chart" id="trend-chart">
+        <div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:var(--text3);font-size:12px;">No data yet</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Channel Comparison -->
+  <div class="chart-card">
+    <div class="chart-title">Channel Comparison</div>
+    <div class="chart-sub">Revenue by sales channel</div>
+    <div class="ch-compare" id="ch-compare-chart">
+      <div style="color:var(--text3);font-size:12px;text-align:center;padding:16px;">No data yet</div>
+    </div>
+  </div>
+
+  <!-- Best Selling Products -->
+  <div class="chart-card">
+    <div class="chart-title">🏆 Best Selling Products</div>
+    <div class="chart-sub">Ranked by profit earned</div>
+    <div class="prod-lb" id="prod-leaderboard">
+      <div style="color:var(--text3);font-size:12px;text-align:center;padding:16px;">No data yet</div>
+    </div>
+  </div>
+
+  <!-- Break-even Tracker -->
+  <div class="be-card">
+    <div class="chart-title" style="margin-bottom:4px;">⚖️ Break-even Tracker</div>
+    <div class="chart-sub" style="margin-bottom:12px;">Enter your fixed monthly costs to see break-even</div>
+    <div class="be-inputs">
+      <div>
+        <label class="be-input-lbl">Fixed Costs / Month (₹)</label>
+        <input class="be-input" type="number" id="be-fixed" placeholder="e.g. 15000" oninput="renderBreakeven()" />
+      </div>
+      <div>
+        <label class="be-input-lbl">Avg Order Value (₹) — auto</label>
+        <input class="be-input" type="number" id="be-aov" placeholder="auto" oninput="renderBreakeven()" readonly style="opacity:.6;" />
+      </div>
+    </div>
+    <div id="be-result">
+      <div style="color:var(--text3);font-size:12px;text-align:center;padding:8px;">Enter fixed costs above to calculate</div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+
+<!-- ═══════════════ FINANCIAL ═══════════════ -->
+<div class="page" id="page-financial">
+<div class="fin-page">
+  <div class="fin-toolbar">
+    <h2>Financial Summary</h2>
+    <p>P&L by period · Expense split · Payment comparison</p>
+  </div>
+
+  <!-- Period tabs -->
+  <div class="fp-tabs" id="fin-period-tabs">
+    <button class="fptab active" onclick="setFinPeriod('all',this)">All Time</button>
+    <button class="fptab" onclick="setFinPeriod('today',this)">Today</button>
+    <button class="fptab" onclick="setFinPeriod('week',this)">This Week</button>
+    <button class="fptab" onclick="setFinPeriod('month',this)">This Month</button>
+    <button class="fptab" onclick="setFinPeriod('custom',this)">Custom</button>
+  </div>
+  <div class="date-range-row" id="fin-custom-dates" style="display:none;">
+    <div><label style="font-size:9px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:4px;">From</label><input class="date-input" type="date" id="fin-date-from" oninput="renderFinancial()" /></div>
+    <div><label style="font-size:9px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:4px;">To</label><input class="date-input" type="date" id="fin-date-to" oninput="renderFinancial()" /></div>
+  </div>
+
+  <!-- P&L Summary KPIs -->
+  <div class="kpi-row" style="margin-bottom:8px;">
+    <div class="kpi"><div class="kpi-glow g"></div><span class="kpi-icon">💰</span><div class="kpi-label">Revenue</div><div class="kpi-value g" id="fin-rev">₹0</div></div>
+    <div class="kpi"><div class="kpi-glow r"></div><span class="kpi-icon">📤</span><div class="kpi-label">Costs</div><div class="kpi-value r" id="fin-cost">₹0</div></div>
+  </div>
+  <div class="kpi-row three" style="margin-bottom:14px;">
+    <div class="kpi"><div class="kpi-glow a"></div><span class="kpi-icon">📈</span><div class="kpi-label">Net Profit</div><div class="kpi-value a" id="fin-profit">₹0</div></div>
+    <div class="kpi"><div class="kpi-glow b"></div><span class="kpi-icon">📦</span><div class="kpi-label">Orders</div><div class="kpi-value b" id="fin-orders">0</div></div>
+    <div class="kpi"><div class="kpi-glow p"></div><span class="kpi-icon">⌀</span><div class="kpi-label">Margin</div><div class="kpi-value p" id="fin-margin">0%</div></div>
+  </div>
+
+  <!-- P&L breakdown table -->
+  <div class="sh"><div class="sh-line"></div><div class="sh-text">P&L Breakdown</div><div class="sh-line"></div></div>
+  <div class="bk-card" style="margin-bottom:14px;">
+    <div class="bk-row head"><span class="bk-head-txt">Item</span><span class="bk-head-txt">Amount</span></div>
+    <div class="bk-row"><span class="bk-name">Sales Revenue</span><span class="bk-val g" id="fin-sales-rev">₹0</span></div>
+    <div class="bk-row"><span class="bk-name">Other Income</span><span class="bk-val g" id="fin-other-inc">₹0</span></div>
+    <div class="bk-row"><span class="bk-name">Product Cost (COGS)</span><span class="bk-val r" id="fin-cogs">₹0</span></div>
+    <div class="bk-row"><span class="bk-name">Shipping Charges</span><span class="bk-val r" id="fin-ship-total">₹0</span></div>
+    <div class="bk-row"><span class="bk-name">Platform / COD Fees</span><span class="bk-val r" id="fin-fees">₹0</span></div>
+    <div class="bk-row"><span class="bk-name">Ad Spend</span><span class="bk-val r" id="fin-ads">₹0</span></div>
+    <div class="bk-row"><span class="bk-name">Salaries</span><span class="bk-val r" id="fin-sal">₹0</span></div>
+    <div class="bk-row"><span class="bk-name">Rent & Utilities</span><span class="bk-val r" id="fin-rent">₹0</span></div>
+    <div class="bk-row"><span class="bk-name">Other Expenses</span><span class="bk-val r" id="fin-other-exp">₹0</span></div>
+    <div class="bk-row" style="font-weight:600;"><span style="color:var(--text);">Net Profit / Loss</span><span class="bk-val a" id="fin-net-row">₹0</span></div>
+  </div>
+
+  <!-- Expense Pie Chart -->
+  <div class="sh"><div class="sh-line"></div><div class="sh-text">Expense Split</div><div class="sh-line"></div></div>
+  <div class="pie-card">
+    <div class="pie-title">Where your money goes</div>
+    <div class="pie-wrap" id="pie-wrap">
+      <div style="color:var(--text3);font-size:12px;text-align:center;width:100%;padding:20px;">No expense data yet</div>
+    </div>
+  </div>
+
+  <!-- COD vs Prepaid -->
+  <div class="sh"><div class="sh-line"></div><div class="sh-text">COD vs Prepaid</div><div class="sh-line"></div></div>
+  <div class="compare-card">
+    <div class="compare-title">Payment Method Comparison</div>
+    <div class="compare-cols">
+      <div class="cmp-col cod-col">
+        <div class="cmp-col-title">🔄 COD</div>
+        <div class="cmp-stat"><div class="cmp-stat-val" id="cmp-cod-orders">0</div><div class="cmp-stat-lbl">Orders</div></div>
+        <div class="cmp-stat"><div class="cmp-stat-val" id="cmp-cod-rev">₹0</div><div class="cmp-stat-lbl">Revenue</div></div>
+        <div class="cmp-stat"><div class="cmp-stat-val" id="cmp-cod-profit" style="color:var(--green)">₹0</div><div class="cmp-stat-lbl">Profit</div></div>
+        <div class="cmp-stat"><div class="cmp-stat-val" id="cmp-cod-margin">0%</div><div class="cmp-stat-lbl">Margin</div></div>
+        <div class="cmp-stat"><div class="cmp-stat-val" id="cmp-cod-ship">₹0</div><div class="cmp-stat-lbl">Ship Cost</div></div>
+      </div>
+      <div class="cmp-col pre-col">
+        <div class="cmp-col-title">⚡ Prepaid</div>
+        <div class="cmp-stat"><div class="cmp-stat-val" id="cmp-pre-orders">0</div><div class="cmp-stat-lbl">Orders</div></div>
+        <div class="cmp-stat"><div class="cmp-stat-val" id="cmp-pre-rev">₹0</div><div class="cmp-stat-lbl">Revenue</div></div>
+        <div class="cmp-stat"><div class="cmp-stat-val" id="cmp-pre-profit" style="color:var(--purple)">₹0</div><div class="cmp-stat-lbl">Profit</div></div>
+        <div class="cmp-stat"><div class="cmp-stat-val" id="cmp-pre-margin">0%</div><div class="cmp-stat-lbl">Margin</div></div>
+        <div class="cmp-stat"><div class="cmp-stat-val" id="cmp-pre-ship">₹0</div><div class="cmp-stat-lbl">Ship Cost</div></div>
+      </div>
+    </div>
+    <div class="cmp-winner" id="cmp-winner" style="display:none;"></div>
+  </div>
+
+</div>
+</div>
+
+<!-- ═══════════════ ORDERS DRAWER (from channel card) ═══════════════ -->
+<div class="drawer-overlay hidden" id="drawer-overlay" onclick="closeDrawer(event)">
+  <div class="drawer">
+    <div class="drawer-handle"></div>
+    <div class="drawer-head">
+      <div class="drawer-title" id="drawer-title">Orders</div>
+      <button class="drawer-close" onclick="closeDrawerDirect()">×</button>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-filter" id="drawer-filter"></div>
+      <div class="entry-list" id="drawer-list"></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- TEMPLATES MODAL -->
+<div class="modal-overlay hidden" id="tpl-modal-overlay" onclick="closeTplModal(event)">
+  <div class="modal">
+    <div class="modal-title">📋 Order Templates</div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:12px;">Tap Load to fill the order form instantly</div>
+    <div class="tpl-grid" id="tpl-list">
+      <div style="text-align:center;padding:20px;font-size:12px;color:var(--text3);">No templates saved yet</div>
+    </div>
+    <div style="margin-top:12px;">
+      <button class="btn-secondary" style="width:100%;" onclick="closeTplModalDirect()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- DRAFTS MODAL -->
+<div class="modal-overlay hidden" id="draft-modal-overlay" onclick="closeDraftModal(event)">
+  <div class="modal">
+    <div class="modal-title">📝 Draft Orders</div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:12px;">Tap a draft to resume it in the order form</div>
+    <div class="tpl-grid" id="draft-list">
+      <div style="text-align:center;padding:20px;font-size:12px;color:var(--text3);">No drafts saved yet</div>
+    </div>
+    <div style="margin-top:12px;">
+      <button class="btn-secondary" style="width:100%;" onclick="closeDraftModalDirect()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- PRODUCT MODAL -->
+<div class="modal-overlay hidden" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Add Product</div>
+    <input type="hidden" id="edit-prod-id" value="" />
+    <div class="field"><label>Product Name</label><input type="text" id="p-name" placeholder="e.g. LED Pendant Light" /></div>
+    <div class="row2">
+      <div class="field"><label>Selling Price (₹)</label><input type="number" id="p-price" placeholder="0.00" min="0" /></div>
+      <div class="field"><label>Cost Price / Unit (₹)</label><input type="number" id="p-cost" placeholder="0.00" min="0" /></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Stock Quantity</label><input type="number" id="p-stock" placeholder="0" min="0" /></div>
+      <div class="field"><label>Low Stock Alert</label><input type="number" id="p-low-alert" placeholder="5" min="1" value="5" /></div>
+    </div>
+    <div class="field"><label>SKU / Code (optional)</label><input type="text" id="p-sku" placeholder="e.g. LED-001" /></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModalDirect()">Cancel</button>
+      <button class="btn-primary" onclick="saveProduct()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- STOCK ADJUST MODAL -->
+<div class="modal-overlay hidden" id="stock-modal-overlay" onclick="closeStockModal(event)">
+  <div class="modal">
+    <div class="modal-title">Adjust Stock</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:12px;" id="adj-prod-name"></div>
+    <input type="hidden" id="adj-prod-id" />
+    <div class="type-toggle">
+      <button class="tt-btn ti" id="adj-btn-add" onclick="setAdjType('add')">+ Add Stock</button>
+      <button class="tt-btn" id="adj-btn-remove" onclick="setAdjType('remove')">− Remove Stock</button>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Quantity</label><input type="number" id="adj-qty" placeholder="0" min="1" /></div>
+      <div class="field"><label>Note (optional)</label><input type="text" id="adj-note" placeholder="e.g. Restock" /></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeStockModalDirect()">Cancel</button>
+      <button class="btn-primary" onclick="adjustStock()">Update</button>
+    </div>
+  </div>
+</div>
+
+<!-- QUICK ORDER MODAL -->
+<div class="modal-overlay hidden" id="quick-modal-overlay" onclick="closeQuickModal(event)">
+  <div class="modal">
+    <div class="modal-title">⚡ Quick Add Order</div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:14px;">Reuse last order settings. Just confirm or change quantity.</div>
+    <div id="quick-preview-info" style="background:var(--card);border-radius:9px;padding:12px;margin-bottom:12px;font-size:12px;"></div>
+    <div class="row2">
+      <div class="field"><label>Quantity</label><input type="number" id="quick-qty" placeholder="1" min="1" value="1" oninput="updateQuickPreview()" /></div>
+      <div class="field"><label>Payment Type</label>
+        <select id="quick-payment" onchange="updateQuickPreview()">
+          <option value="cod">COD</option><option value="prepaid">Prepaid</option>
+        </select>
+      </div>
+    </div>
+    <div id="quick-net-preview" style="background:var(--bg2);border-radius:9px;padding:10px;margin-bottom:14px;font-size:12px;display:flex;justify-content:space-between;align-items:center;">
+      <span style="color:var(--text3);">Net Profit</span><span id="quick-net-val" style="font-family:'Geist Mono',monospace;font-size:14px;font-weight:600;">₹0</span>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeQuickModalDirect()">Cancel</button>
+      <button class="btn-primary" onclick="addQuickOrder()">Add Order →</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── STATE ───
+let D = JSON.parse(localStorage.getItem('biz_pl_v7')||'{"orders":[],"misc":[],"inventory":[],"remittance":[],"templates":[],"drafts":[]}');
+if(!D.inventory) D.inventory=[];
+if(!D.remittance) D.remittance=[];
+if(!D.templates) D.templates=[];
+if(!D.drafts) D.drafts=[];
+// migrate from v6
+const _v6=localStorage.getItem('biz_pl_v6');
+if(_v6&&!localStorage.getItem('biz_pl_v7_migrated')){try{const old6=JSON.parse(_v6);D.orders=old6.orders||[];D.misc=old6.misc||[];D.inventory=old6.inventory||[];D.remittance=old6.remittance||[];save();localStorage.setItem('biz_pl_v7_migrated','1');}catch(e){}}
+let miscType='income', entryFilter='all', adjType='add';
+let selInvProd=null, selChannel='', lastOrder=null, selAgg='', selCourier='';
+
+const CHANNELS={
+  'Amazon':{ico:'🛒',color:'#ff9900'},
+  'Meesho':{ico:'🟣',color:'#9c27b0'},
+  'Flipkart':{ico:'💙',color:'#2874f0'},
+  'WhatsApp':{ico:'💬',color:'#25d366'},
+  'Website':{ico:'🌐',color:'#2563eb'},
+  'Walk-in':{ico:'🏪',color:'#c2410c'},
+  'Instagram':{ico:'📸',color:'#e1306c'},
+  'Shiprocket':{ico:'🚀',color:'#1a9e60'},
+  'Other':{ico:'📦',color:'#8892a4'}
+};
+
+// ─── NAV ───
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  const tabs=['dashboard','order','remittance','inventory','misc','entries','analytics','financial'];
+  document.querySelectorAll('.nav-tab')[tabs.indexOf(id)].classList.add('active');
+  if(id==='dashboard')renderDashboard();
+  if(id==='entries')renderEntries();
+  if(id==='inventory')renderInventory();
+  if(id==='order'){populateProductDropdown();}
+  if(id==='remittance')renderRemittance();
+  if(id==='financial')renderFinancial();
+  if(id==='analytics')renderAnalytics();
+}
+
+// ─── HELPERS ───
+const fmt=n=>'₹'+Math.abs(n).toLocaleString('en-IN',{maximumFractionDigits:2});
+const v=id=>parseFloat(document.getElementById(id).value)||0;
+const save=()=>localStorage.setItem('biz_pl_v7',JSON.stringify(D));
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400);}
+
+// ─── CHANNEL SELECT ───
+function selectChannel(name,ico){
+  selChannel=name;
+  document.querySelectorAll('.ch-pill').forEach(b=>{
+    b.classList.toggle('selected',b.dataset.ch===name);
+  });
+}
+
+// ─── AGGREGATOR / COURIER SELECT ───
+function selectAgg(btn,name){
+  selAgg=selAgg===name?'':name;
+  document.querySelectorAll('#agg-grid .ch-pill').forEach(b=>b.classList.toggle('selected',b.dataset.agg===selAgg));
+}
+function selectCourier(btn,name){
+  selCourier=selCourier===name?'':name;
+  document.querySelectorAll('#courier-grid .ch-pill').forEach(b=>b.classList.toggle('selected',b.dataset.courier===selCourier));
+}
+
+// ─── SHIPPING TOGGLE ───
+function toggleShipping(){
+  const isCod=document.getElementById('o-payment').value==='cod';
+  document.getElementById('field-cod-ship').style.display=isCod?'':'none';
+  document.getElementById('field-pre-ship').style.display=isCod?'none':'';
+  document.getElementById('field-cod-fee').style.display=isCod?'':'none';
+}
+
+// ─── INVENTORY DROPDOWN ───
+function populateProductDropdown(){
+  const sel=document.getElementById('o-inv-select');
+  const prev=sel.value;
+  sel.innerHTML='<option value="">— Pick a product or enter manually —</option>';
+  D.inventory.forEach(p=>{
+    const opt=document.createElement('option');
+    opt.value=p.id;
+    const sl=p.stock<=0?' [OUT]':p.stock<=p.lowAlert?` [Low:${p.stock}]`:` [${p.stock}]`;
+    opt.textContent=p.name+sl;
+    if(p.stock<=0)opt.style.color='#d63a4a';
+    sel.appendChild(opt);
+  });
+  if(prev)sel.value=prev;
+}
+
+function selectInventoryProduct(){
+  const id=parseInt(document.getElementById('o-inv-select').value);
+  const prod=D.inventory.find(p=>p.id===id);
+  const box=document.getElementById('o-selected-prod');
+  if(!prod){selInvProd=null;box.style.display='none';return;}
+  selInvProd=prod;
+  document.getElementById('o-name').value=prod.name;
+  document.getElementById('o-price').value=prod.price;
+  document.getElementById('o-cost').value=prod.cost;
+  const ss=prod.stock<=0?`<span style="color:var(--red)">Out of stock</span>`:
+    prod.stock<=prod.lowAlert?`<span style="color:var(--orange)">⚠ Only ${prod.stock} left</span>`:
+    `<span style="color:var(--green)">${prod.stock} in stock</span>`;
+  box.innerHTML=`<div class="prod-selected"><div><div class="ps-info">${prod.name}${prod.sku?` <span style="font-size:9px;color:var(--text3)">${prod.sku}</span>`:''}</div><div class="ps-sub">Cost ₹${prod.cost} · Price ₹${prod.price} · ${ss}</div></div><button class="ps-clear" onclick="clearProdSel()">×</button></div>`;
+  box.style.display='block';
+  calcPreview();checkStock();
+}
+
+function clearProdSel(){selInvProd=null;document.getElementById('o-inv-select').value='';document.getElementById('o-selected-prod').style.display='none';}
+
+function checkStock(){
+  if(!selInvProd)return;
+  const qty=v('o-qty')||1;
+  const box=document.getElementById('o-selected-prod');
+  const existing=box.querySelector('.stock-warn');
+  if(existing)existing.remove();
+  if(qty>selInvProd.stock&&selInvProd.stock>0){
+    const w=document.createElement('div');
+    w.className='stock-warn';
+    w.textContent=`⚠ Only ${selInvProd.stock} units available`;
+    box.appendChild(w);
+  }
+}
+
+// ─── LIVE PREVIEW ───
+function calcPreview(){
+  const rawPrice=v('o-price');
+  const gstPct=v('o-gst');
+  const gstMode=document.getElementById('o-gst-mode')?.value||'inclusive';
+  // effective price after GST mode
+  let price=rawPrice;
+  if(gstPct>0&&gstMode==='exclusive') price=rawPrice*(1+gstPct/100);
+  const qty=Math.max(v('o-qty')||1,1);
+  const cost=v('o-cost')*qty;
+  const isCod=document.getElementById('o-payment').value==='cod';
+  const ship=isCod?v('o-cod-ship'):v('o-pre-ship');
+  const codFee=isCod?v('o-cod-fee'):0;
+  const plat=v('o-platform'),ads=v('o-ads'),ret=v('o-return'),other=v('o-other');
+  const rev=price*qty;
+  const gstAmt=gstPct>0?(gstMode==='inclusive'?rev-(rev/(1+gstPct/100)):rev-rawPrice*qty):0;
+  const net=rev-cost-ship-codFee-plat-ads-ret-other;
+  document.getElementById('pv-rev').textContent=fmt(rev)+(gstAmt>0?` (incl. GST ${fmt(gstAmt)})`:'' );
+  document.getElementById('pv-cost').textContent='-'+fmt(cost);
+  document.getElementById('pv-ship').textContent='-'+fmt(ship);
+  document.getElementById('pv-codfee').textContent='-'+fmt(codFee);
+  document.getElementById('pv-plat').textContent='-'+fmt(plat);
+  document.getElementById('pv-ads').textContent='-'+fmt(ads);
+  document.getElementById('pv-ret').textContent='-'+fmt(ret);
+  document.getElementById('pv-oth').textContent='-'+fmt(other);
+  const el=document.getElementById('pv-net');
+  el.textContent=(net>=0?'+':'-')+fmt(net);
+  el.style.color=net>=0?'var(--green)':'var(--red)';
+}
+
+// ─── ADD ORDER ───
+function buildOrderObj(name,price,qty,costPerUnit,isCod,ship,codFee,plat,ads,ret,other,channel,invProdId,aggregator,courier,gst,gstMode){
+  const revenue=price*qty;
+  const totalCost=(costPerUnit*qty)+ship+codFee+plat+ads+ret+other;
+  const net=revenue-totalCost;
+  return{id:Date.now(),name,price,qty,costPerUnit,payment:isCod?'cod':'prepaid',ship,codFee,plat,ads,ret,other,revenue,totalCost,net,channel:channel||'Other',aggregator:aggregator||'',courier:courier||'',gst:gst||0,gstMode:gstMode||'inclusive',invProductId:invProdId||null,date:new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'})};
+}
+
+function addOrder(){
+  const name=document.getElementById('o-name').value.trim();
+  if(!name){showToast('⚠ Enter product name');return;}
+  const price=v('o-price');
+  if(!price){showToast('⚠ Enter selling price');return;}
+  const qty=Math.max(v('o-qty')||1,1);
+  const costPerUnit=v('o-cost');
+  const isCod=document.getElementById('o-payment').value==='cod';
+  const ship=isCod?v('o-cod-ship'):v('o-pre-ship');
+  const codFee=isCod?v('o-cod-fee'):0;
+  const plat=v('o-platform'),ads=v('o-ads'),ret=v('o-return'),other=v('o-other');
+
+  const bulkCount=bulkMode?Math.max(parseInt(document.getElementById('bulk-count').value)||1,1):1;
+  lastOrder={name,price,qty:1,costPerUnit,isCod,ship,codFee,plat,ads,ret,other,channel:selChannel||'Other'};
+  for(let _i=0;_i<bulkCount;_i++){
+    const _o=buildOrderObj(name,price,qty,costPerUnit,isCod,ship,codFee,plat,ads,ret,other,selChannel||'Other',selInvProd?.id,selAgg,selCourier,v('o-gst'),document.getElementById('o-gst-mode')?.value);
+    _o.id=Date.now()+_i;
+    D.orders.unshift(_o);
+    if(selInvProd){const _p=D.inventory.find(p=>p.id===selInvProd.id);if(_p)_p.stock=Math.max(0,_p.stock-qty);}
+  }
+  save();
+
+  // reset
+  ['o-name','o-price','o-cost','o-cod-ship','o-pre-ship','o-cod-fee','o-platform','o-ads','o-return','o-other'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('o-qty').value='1';
+  selAgg='';selCourier='';
+  document.querySelectorAll('#agg-grid .ch-pill,#courier-grid .ch-pill').forEach(b=>b.classList.remove('selected'));
+  clearProdSel();
+  populateProductDropdown();
+  calcPreview();
+  showToast(bulkCount>1?`✓ ${bulkCount} orders added`:'✓ Order added');
+  showPage('dashboard');
+}
+
+// ─── QUICK ORDER ───
+function openQuickOrder(){
+  if(!lastOrder){showToast('⚠ Add at least one order first');return;}
+  const lo=lastOrder;
+  document.getElementById('quick-qty').value=1;
+  document.getElementById('quick-payment').value=lo.isCod?'cod':'prepaid';
+  const ico=CHANNELS[lo.channel]?.ico||'📦';
+  document.getElementById('quick-preview-info').innerHTML=`
+    <div style="font-weight:600;font-size:13px;margin-bottom:6px;">${lo.name}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <span style="font-size:11px;color:var(--text3);">Channel: ${ico} ${lo.channel}</span>
+      <span style="font-size:11px;color:var(--text3);">Price: ${fmt(lo.price)}</span>
+      <span style="font-size:11px;color:var(--text3);">Cost: ${fmt(lo.costPerUnit)}</span>
+      <span style="font-size:11px;color:var(--text3);">Ship: ${fmt(lo.ship)}</span>
+    </div>`;
+  updateQuickPreview();
+  document.getElementById('quick-modal-overlay').classList.remove('hidden');
+}
+
+function updateQuickPreview(){
+  if(!lastOrder)return;
+  const lo=lastOrder;
+  const qty=Math.max(parseInt(document.getElementById('quick-qty').value)||1,1);
+  const isCod=document.getElementById('quick-payment').value==='cod';
+  const ship=isCod?lo.ship:lo.ship*0.8; // prepaid usually cheaper
+  const rev=lo.price*qty;
+  const net=rev-(lo.costPerUnit*qty)-ship-lo.codFee-lo.plat-lo.ads-lo.ret-lo.other;
+  const el=document.getElementById('quick-net-val');
+  el.textContent=(net>=0?'+':'-')+fmt(net);
+  el.style.color=net>=0?'var(--green)':'var(--red)';
+}
+
+function addQuickOrder(){
+  if(!lastOrder)return;
+  const lo=lastOrder;
+  const qty=Math.max(parseInt(document.getElementById('quick-qty').value)||1,1);
+  const isCod=document.getElementById('quick-payment').value==='cod';
+  const order=buildOrderObj(lo.name,lo.price,qty,lo.costPerUnit,isCod,lo.ship,lo.codFee,lo.plat,lo.ads,lo.ret,lo.other,lo.channel,null);
+  lastOrder={...lo,qty:1,isCod};
+  D.orders.unshift(order);
+  save();
+  closeQuickModalDirect();
+  showToast('⚡ Quick order added');
+  showPage('dashboard');
+}
+
+// ─── MISC ───
+function setMiscType(t){
+  miscType=t;
+  document.getElementById('m-btn-i').className='tt-btn'+(t==='income'?' ti':'');
+  document.getElementById('m-btn-e').className='tt-btn'+(t==='expense'?' te':'');
+  document.getElementById('m-category').innerHTML=t==='income'
+    ?'<option>Sales Revenue</option><option>Refund Received</option><option>Investment</option><option>Other Income</option>'
+    :'<option>Marketing & Ads</option><option>Salaries</option><option>Rent & Utilities</option><option>Software & Tools</option><option>Packaging</option><option>Other</option>';
+}
+function addMisc(){
+  const name=document.getElementById('m-name').value.trim();
+  const amount=v('m-amount');
+  if(!name){showToast('⚠ Enter description');return;}
+  if(!amount){showToast('⚠ Enter amount');return;}
+  D.misc.unshift({id:Date.now(),name,amount,type:miscType,category:document.getElementById('m-category').value,date:new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'})});
+  save();
+  document.getElementById('m-name').value='';document.getElementById('m-amount').value='';
+  showToast('✓ Entry added');showPage('dashboard');
+}
+
+// ─── REMITTANCE ───
+function addRemittance(){
+  const amount=v('rem-amount');
+  if(!amount){showToast('⚠ Enter amount');return;}
+  const channel=document.getElementById('rem-channel').value;
+  const status=document.getElementById('rem-status').value;
+  const ref=document.getElementById('rem-ref').value.trim();
+  const note=document.getElementById('rem-note').value.trim();
+  D.remittance.unshift({id:Date.now(),channel,amount,status,ref,note,date:new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'})});
+  save();
+  document.getElementById('rem-amount').value='';
+  document.getElementById('rem-ref').value='';
+  document.getElementById('rem-note').value='';
+  renderRemittance();
+  showToast('✓ Remittance added');
+}
+
+function renderRemittance(){
+  const pending=D.remittance.filter(r=>r.status==='pending').reduce((s,r)=>s+r.amount,0);
+  const received=D.remittance.filter(r=>r.status==='received').reduce((s,r)=>s+r.amount,0);
+  const total=pending+received;
+  document.getElementById('r-total').textContent=fmt(total);
+  document.getElementById('r-pending').textContent=fmt(pending);
+  document.getElementById('r-received').textContent=fmt(received);
+  const list=document.getElementById('rem-list');
+  if(!D.remittance.length){list.innerHTML='<div style="padding:20px;text-align:center;font-size:12px;color:var(--text3);">No entries yet</div>';return;}
+  list.innerHTML=D.remittance.map(r=>{
+    const ico=CHANNELS[r.channel]?.ico||'📦';
+    return`<div class="bk-row" style="align-items:flex-start;">
+      <div><div style="font-size:12px;font-weight:600;">${ico} ${r.channel}</div><div style="font-size:10px;color:var(--text3);margin-top:2px;">${r.date}${r.ref?' · '+r.ref:''}${r.note?' · '+r.note:''}</div></div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-family:'Geist Mono',monospace;font-size:12px;font-weight:600;color:${r.status==='received'?'var(--green)':'var(--orange)'};">${fmt(r.amount)}</span>
+        <span class="re-status ${r.status}" onclick="toggleRemStatus(${r.id})" style="cursor:pointer;">${r.status==='received'?'Received':'Pending'}</span>
+        <button class="del-btn" onclick="deleteRem(${r.id})">×</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleRemStatus(id){
+  const r=D.remittance.find(x=>x.id===id);
+  if(r){r.status=r.status==='pending'?'received':'pending';save();renderRemittance();renderDashboard();showToast('Status updated');}
+}
+function deleteRem(id){D.remittance=D.remittance.filter(r=>r.id!==id);save();renderRemittance();renderDashboard();showToast('Deleted');}
+
+// ─── INVENTORY ───
+function openAddProduct(){
+  document.getElementById('modal-title').textContent='Add Product';
+  document.getElementById('edit-prod-id').value='';
+  ['p-name','p-price','p-cost','p-stock','p-sku'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('p-low-alert').value='5';
+  document.getElementById('modal-overlay').classList.remove('hidden');
+}
+function openEditProduct(id){
+  const prod=D.inventory.find(p=>p.id===id);if(!prod)return;
+  document.getElementById('modal-title').textContent='Edit Product';
+  document.getElementById('edit-prod-id').value=id;
+  document.getElementById('p-name').value=prod.name;
+  document.getElementById('p-price').value=prod.price;
+  document.getElementById('p-cost').value=prod.cost;
+  document.getElementById('p-stock').value=prod.stock;
+  document.getElementById('p-low-alert').value=prod.lowAlert;
+  document.getElementById('p-sku').value=prod.sku||'';
+  document.getElementById('modal-overlay').classList.remove('hidden');
+}
+function saveProduct(){
+  const name=document.getElementById('p-name').value.trim();
+  if(!name){showToast('⚠ Enter product name');return;}
+  const price=parseFloat(document.getElementById('p-price').value)||0;
+  const cost=parseFloat(document.getElementById('p-cost').value)||0;
+  const stock=parseInt(document.getElementById('p-stock').value)||0;
+  const lowAlert=parseInt(document.getElementById('p-low-alert').value)||5;
+  const sku=document.getElementById('p-sku').value.trim();
+  const editId=parseInt(document.getElementById('edit-prod-id').value);
+  if(editId){const idx=D.inventory.findIndex(p=>p.id===editId);if(idx>-1)D.inventory[idx]={...D.inventory[idx],name,price,cost,stock,lowAlert,sku};}
+  else{D.inventory.push({id:Date.now(),name,price,cost,stock,lowAlert,sku});}
+  save();closeModalDirect();renderInventory();showToast(editId?'✓ Updated':'✓ Product added');
+}
+function deleteProduct(id){if(!confirm('Delete?'))return;D.inventory=D.inventory.filter(p=>p.id!==id);save();renderInventory();showToast('Deleted');}
+function openAdjustStock(id){
+  const prod=D.inventory.find(p=>p.id===id);if(!prod)return;
+  document.getElementById('adj-prod-id').value=id;
+  document.getElementById('adj-prod-name').textContent=prod.name+' — Stock: '+prod.stock;
+  document.getElementById('adj-qty').value='';
+  document.getElementById('adj-note').value='';
+  setAdjType('add');
+  document.getElementById('stock-modal-overlay').classList.remove('hidden');
+}
+function setAdjType(t){adjType=t;document.getElementById('adj-btn-add').className='tt-btn'+(t==='add'?' ti':'');document.getElementById('adj-btn-remove').className='tt-btn'+(t==='remove'?' te':'');}
+function adjustStock(){
+  const id=parseInt(document.getElementById('adj-prod-id').value);
+  const qty=parseInt(document.getElementById('adj-qty').value)||0;
+  if(!qty){showToast('⚠ Enter quantity');return;}
+  const prod=D.inventory.find(p=>p.id===id);if(!prod)return;
+  prod.stock=adjType==='add'?prod.stock+qty:Math.max(0,prod.stock-qty);
+  save();closeStockModalDirect();renderInventory();showToast('✓ Stock updated');
+}
+
+function renderInventory(){
+  const grid=document.getElementById('inv-grid');
+  const inv=D.inventory;
+  const low=inv.filter(p=>p.stock>0&&p.stock<=p.lowAlert).length;
+  const out=inv.filter(p=>p.stock<=0).length;
+  document.getElementById('inv-total').textContent=inv.length;
+  document.getElementById('inv-low').textContent=low;
+  document.getElementById('inv-out').textContent=out;
+  if(!inv.length){grid.innerHTML='<div class="empty"><div class="empty-icon">📦</div><div class="empty-text">No products yet.</div></div>';return;}
+  grid.innerHTML=inv.map(p=>{
+    const sc=p.stock<=0?'out-of-stock':p.stock<=p.lowAlert?'low-stock':'';
+    const bc=p.stock<=0?'out':p.stock<=p.lowAlert?'low':'ok';
+    const bl=p.stock<=0?'Out of Stock':p.stock<=p.lowAlert?`Low: ${p.stock}`:`${p.stock} units`;
+    return`<div class="inv-item ${sc}"><div><div class="ii-name">${p.name}${p.sku?` <span style="font-size:9px;color:var(--text3);font-weight:400">${p.sku}</span>`:''}</div><div class="ii-meta">Cost ₹${p.cost} · Price ₹${p.price} · Alert: ${p.lowAlert}</div></div><div class="ii-right"><span class="stock-badge ${bc}">${bl}</span><div class="ii-actions"><button class="ia-btn" onclick="openAdjustStock(${p.id})">±</button><button class="ia-btn edit" onclick="openEditProduct(${p.id})">✎</button><button class="ia-btn del" onclick="deleteProduct(${p.id})">×</button></div></div></div>`;
+  }).join('');
+}
+
+// ─── DASHBOARD ───
+function renderDashboard(){
+  const _allOrders=D.orders;
+  const o=filterByPeriod(_allOrders,dashPeriod,'dash-date-from','dash-date-to'),m=D.misc,inv=D.inventory,rem=D.remittance;
+  const orderRev=o.reduce((s,x)=>s+x.revenue,0);
+  const miscInc=m.filter(x=>x.type==='income').reduce((s,x)=>s+x.amount,0);
+  const miscExp=m.filter(x=>x.type==='expense').reduce((s,x)=>s+x.amount,0);
+  const totalRev=orderRev+miscInc;
+  const totalCost=o.reduce((s,x)=>s+x.totalCost,0)+miscExp;
+  const net=totalRev-totalCost;
+  const units=o.reduce((s,x)=>s+x.qty,0);
+  const cod=o.filter(x=>x.payment==='cod');
+  const pre=o.filter(x=>x.payment==='prepaid');
+  const adSpend=m.filter(x=>x.category==='Marketing & Ads').reduce((s,x)=>s+x.amount,0)+o.reduce((s,x)=>s+x.ads,0);
+  const returns=o.reduce((s,x)=>s+x.ret,0);
+  const orderProfit=o.reduce((s,x)=>s+x.net,0);
+  const invVal=inv.reduce((s,p)=>s+p.stock*p.cost,0);
+  const codCollected=cod.reduce((s,x)=>s+x.revenue,0);
+  const remPending=rem.filter(r=>r.status==='pending').reduce((s,r)=>s+r.amount,0);
+  const remReceived=rem.filter(r=>r.status==='received').reduce((s,r)=>s+r.amount,0);
+
+  const profEl=document.getElementById('d-profit');
+  profEl.textContent=(net>=0?'':'-')+fmt(net);
+  profEl.className='hero-amount '+(net>=0?'positive':'negative');
+  const pct=totalRev>0?(net/totalRev)*100:0;
+  const badge=document.getElementById('d-hero-badge');
+  badge.textContent=(net>=0?'↑ ':'↓ ')+Math.abs(pct).toFixed(1)+'% margin';
+  badge.className='hero-badge '+(net>=0?'up':'down');
+  document.getElementById('d-hero-sub').textContent=o.length?`${o.length} order${o.length>1?'s':''} · ${units} unit${units!==1?'s':''} sold`:'No orders yet';
+  document.getElementById('d-revenue').textContent=fmt(totalRev);
+  document.getElementById('d-costs').textContent=fmt(totalCost);
+  document.getElementById('d-orders').textContent=o.length;
+  document.getElementById('d-units').textContent=units;
+  document.getElementById('d-avg').textContent=o.length?fmt(orderProfit/o.length):'₹0';
+  document.getElementById('d-cod-total').textContent=fmt(codCollected);
+  document.getElementById('d-cod-pending').textContent=fmt(remPending);
+  document.getElementById('d-cod-received').textContent=fmt(remReceived);
+
+  const absPct=Math.min(Math.abs(pct),100);
+  const bar=document.getElementById('d-bar');
+  bar.style.width=absPct+'%';
+  bar.className='bar-fill'+(net<0?' loss':'');
+  document.getElementById('d-margin-pct').textContent=pct.toFixed(1)+'%';
+  document.getElementById('mc-rev').textContent=fmt(totalRev);
+  document.getElementById('mc-cost').textContent=fmt(totalCost);
+  document.getElementById('d-cod-rev').textContent=fmt(cod.reduce((s,x)=>s+x.revenue,0));
+  document.getElementById('d-pre-rev').textContent=fmt(pre.reduce((s,x)=>s+x.revenue,0));
+  document.getElementById('d-cod-ship').textContent=fmt(cod.reduce((s,x)=>s+x.ship,0));
+  document.getElementById('d-pre-ship').textContent=fmt(pre.reduce((s,x)=>s+x.ship,0));
+  document.getElementById('d-prod-cost').textContent=fmt(o.reduce((s,x)=>s+x.costPerUnit*x.qty,0));
+  document.getElementById('d-ad-spend').textContent=fmt(adSpend);
+  document.getElementById('d-returns').textContent=fmt(returns);
+  document.getElementById('d-inv-val').textContent=fmt(invVal);
+  document.getElementById('d-inv-total').textContent=inv.length;
+  document.getElementById('d-inv-low').textContent=inv.filter(p=>p.stock>0&&p.stock<=p.lowAlert).length;
+  document.getElementById('d-inv-out').textContent=inv.filter(p=>p.stock<=0).length;
+
+  // Channel cards
+  const chGrid=document.getElementById('ch-dash-grid');
+  const channels=[...new Set(o.map(x=>x.channel||'Other'))];
+  if(!channels.length){chGrid.innerHTML='<div class="empty"><div class="empty-icon">📡</div><div class="empty-text">No orders yet</div></div>';return;}
+  chGrid.innerHTML=channels.map(ch=>{
+    const chOrders=o.filter(x=>(x.channel||'Other')===ch);
+    const chRev=chOrders.reduce((s,x)=>s+x.revenue,0);
+    const chProfit=chOrders.reduce((s,x)=>s+x.net,0);
+    const chUnits=chOrders.reduce((s,x)=>s+x.qty,0);
+    const isProfit=chProfit>=0;
+    const chPct=chRev>0?(chProfit/chRev)*100:0;
+    const ico=CHANNELS[ch]?.ico||'📦';
+    const col=CHANNELS[ch]?.color||'#8892a4';
+    return`<div class="ch-dash-card" onclick="openChannelDrawer('${ch}')">
+      <div class="ch-dash-top">
+        <div class="ch-dash-name"><span class="ch-dash-ico">${ico}</span>${ch}</div>
+        <span class="ch-dash-badge ${isProfit?'profit':'loss'}">${isProfit?'+':'-'}${fmt(chProfit)}</span>
+      </div>
+      <div class="ch-dash-stats">
+        <div class="ch-stat"><div class="ch-stat-val">${chOrders.length}</div><div class="ch-stat-lbl">Orders</div></div>
+        <div class="ch-stat"><div class="ch-stat-val">${fmt(chRev)}</div><div class="ch-stat-lbl">Revenue</div></div>
+        <div class="ch-stat"><div class="ch-stat-val" style="color:${isProfit?'var(--green)':'var(--red)'}">${Math.abs(chPct).toFixed(1)}%</div><div class="ch-stat-lbl">Margin</div></div>
+      </div>
+      <div style="margin-top:8px;">
+        <div class="bar-track"><div class="bar-fill${isProfit?'':' loss'}" style="width:${Math.min(Math.abs(chPct),100)}%"></div></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+
+// ─── ANALYTICS ───
+let analyticsPeriod = '7';
+
+function setAnalyticsPeriod(p, el){
+  analyticsPeriod = p;
+  document.querySelectorAll('.ptab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderAnalytics();
+}
+
+function filterOrdersByPeriod(){
+  if(analyticsPeriod==='all') return D.orders;
+  const days=parseInt(analyticsPeriod);
+  const cutoff=new Date();
+  cutoff.setDate(cutoff.getDate()-days);
+  return D.orders.filter(o=>{
+    // parse stored date like "17 May 25"
+    const parts=o.date.split(' ');
+    if(parts.length<3) return true;
+    const months={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
+    const d=new Date(2000+parseInt(parts[2]),months[parts[1]],parseInt(parts[0]));
+    return d>=cutoff;
+  });
+}
+
+function renderAnalytics(){
+  const orders=filterOrdersByPeriod();
+  const profit=orders.reduce((s,o)=>s+o.net,0);
+  const avgP=orders.length?profit/orders.length:0;
+
+  document.getElementById('an-profit').textContent=(profit>=0?'':'-')+fmt(profit);
+  document.getElementById('an-profit').style.color=profit>=0?'var(--green)':'var(--red)';
+  document.getElementById('an-orders').textContent=orders.length;
+  document.getElementById('an-avg').textContent=fmt(avgP);
+
+  renderTrendChart(orders);
+  renderChannelCompare(orders);
+  renderProductLeaderboard(orders);
+  renderBreakeven();
+
+  // auto-fill AOV
+  if(orders.length){
+    const aov=orders.reduce((s,o)=>s+o.revenue,0)/orders.length;
+    document.getElementById('be-aov').value=aov.toFixed(0);
+  }
+}
+
+function renderTrendChart(orders){
+  const chart=document.getElementById('trend-chart');
+  const sub=document.getElementById('trend-sub');
+  if(!orders.length){chart.innerHTML='<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:var(--text3);font-size:12px;">No orders in this period</div>';return;}
+
+  // group by date
+  const grouped={};
+  orders.forEach(o=>{
+    const key=o.date;
+    if(!grouped[key]) grouped[key]={profit:0,orders:0,revenue:0};
+    grouped[key].profit+=o.net;
+    grouped[key].orders+=1;
+    grouped[key].revenue+=o.revenue;
+  });
+
+  const keys=Object.keys(grouped).sort((a,b)=>{
+    const months={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
+    const pa=a.split(' '), pb=b.split(' ');
+    const da=new Date(2000+parseInt(pa[2]),months[pa[1]],parseInt(pa[0]));
+    const db=new Date(2000+parseInt(pb[2]),months[pb[1]],parseInt(pb[0]));
+    return da-db;
+  });
+
+  sub.textContent=`${keys.length} day${keys.length!==1?'s':''} · ${orders.length} orders`;
+  const values=keys.map(k=>grouped[k].profit);
+  const maxAbs=Math.max(...values.map(Math.abs),1);
+
+  chart.innerHTML=keys.map((k,i)=>{
+    const p=grouped[k].profit;
+    const heightPct=Math.max((Math.abs(p)/maxAbs)*100,2);
+    const cls=p>=0?'profit-bar':'loss-bar';
+    const tip=`${k}: ${p>=0?'+':'-'}${fmt(p)} (${grouped[k].orders} orders)`;
+    const shortKey=k.split(' ').slice(0,2).join(' ');
+    return`<div class="tc-col">
+      <div class="tc-bar-wrap">
+        <div class="tc-bar ${cls}" style="height:${heightPct}%" data-tip="${tip}"></div>
+      </div>
+      <div class="tc-label">${shortKey}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderChannelCompare(orders){
+  const el=document.getElementById('ch-compare-chart');
+  if(!orders.length){el.innerHTML='<div style="color:var(--text3);font-size:12px;text-align:center;padding:16px;">No orders in this period</div>';return;}
+
+  const channels={};
+  orders.forEach(o=>{
+    const ch=o.channel||'Other';
+    if(!channels[ch]) channels[ch]={revenue:0,profit:0,orders:0};
+    channels[ch].revenue+=o.revenue;
+    channels[ch].profit+=o.net;
+    channels[ch].orders+=o.qty;
+  });
+
+  const sorted=Object.entries(channels).sort((a,b)=>b[1].revenue-a[1].revenue);
+  const maxRev=sorted[0]?sorted[0][1].revenue:1;
+
+  el.innerHTML=sorted.map(([ch,data])=>{
+    const ico=CHANNELS[ch]?.ico||'📦';
+    const col=CHANNELS[ch]?.color||'#8892a4';
+    const pct=(data.revenue/maxRev)*100;
+    const profitColor=data.profit>=0?'var(--green)':'var(--red)';
+    return`<div class="cc-row">
+      <div class="cc-name" title="${ch}">${ico} ${ch}</div>
+      <div class="cc-bar-wrap">
+        <div class="cc-bar" style="width:${pct}%;background:${col};opacity:.8;"></div>
+      </div>
+      <div class="cc-val" style="color:${profitColor};">${data.profit>=0?'+':'-'}${fmt(data.profit)}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderProductLeaderboard(orders){
+  const el=document.getElementById('prod-leaderboard');
+  if(!orders.length){el.innerHTML='<div style="color:var(--text3);font-size:12px;text-align:center;padding:16px;">No orders in this period</div>';return;}
+
+  const prods={};
+  orders.forEach(o=>{
+    if(!prods[o.name]) prods[o.name]={profit:0,units:0,revenue:0,orders:0};
+    prods[o.name].profit+=o.net;
+    prods[o.name].units+=o.qty;
+    prods[o.name].revenue+=o.revenue;
+    prods[o.name].orders+=1;
+  });
+
+  const sorted=Object.entries(prods).sort((a,b)=>b[1].profit-a[1].profit).slice(0,7);
+  const ranks=['1','2','3','4','5','6','7'];
+  const rankClasses=['gold','silver','bronze','','','',''];
+
+  el.innerHTML=sorted.map(([name,data],i)=>{
+    const profColor=data.profit>=0?'var(--green)':'var(--red)';
+    return`<div class="plb-row">
+      <div class="plb-rank ${rankClasses[i]||''}">${ranks[i]}</div>
+      <div class="plb-info">
+        <div class="plb-name">${name}</div>
+        <div class="plb-meta">${data.units} units · ${data.orders} orders · Rev ${fmt(data.revenue)}</div>
+      </div>
+      <div class="plb-profit" style="color:${profColor};">${data.profit>=0?'+':'-'}${fmt(data.profit)}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderBreakeven(){
+  const fixed=parseFloat(document.getElementById('be-fixed').value)||0;
+  const el=document.getElementById('be-result');
+  const orders=filterOrdersByPeriod();
+  const avgProfit=orders.length?orders.reduce((s,o)=>s+o.net,0)/orders.length:0;
+  const totalProfit=orders.reduce((s,o)=>s+o.net,0);
+  const totalRev=orders.reduce((s,o)=>s+o.revenue,0);
+  const avgMarginPct=totalRev>0?(totalProfit/totalRev)*100:0;
+
+  if(!fixed){
+    el.innerHTML='<div style="color:var(--text3);font-size:12px;text-align:center;padding:8px;">Enter your fixed monthly costs above</div>';
+    return;
+  }
+
+  const ordersNeeded=avgProfit>0?Math.ceil(fixed/avgProfit):null;
+  const alreadyCovered=totalProfit>=fixed;
+  const remaining=fixed-totalProfit;
+  const moreOrders=avgProfit>0?Math.ceil(Math.max(0,remaining)/avgProfit):null;
+
+  const statusColor=alreadyCovered?'var(--green)':moreOrders&&moreOrders<20?'var(--orange)':'var(--red)';
+  const statusClass=alreadyCovered?'safe':moreOrders&&moreOrders<20?'warn':'danger';
+
+  el.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
+      <div>
+        <div style="font-size:12px;font-weight:600;color:var(--text);">${alreadyCovered?'✅ Break-even Reached':'⚠️ Not Yet Covered'}</div>
+        <div style="font-size:10px;color:var(--text3);margin-top:2px;">${alreadyCovered?'Fixed costs covered by current orders':'Still need more orders'}</div>
+      </div>
+      <div class="be-value ${statusClass}">${alreadyCovered?'✓':(moreOrders||'—')}</div>
+    </div>
+    <div class="be-row"><span>Fixed Costs</span><span>${fmt(fixed)}</span></div>
+    <div class="be-row"><span>Total Profit (period)</span><span style="color:${totalProfit>=0?'var(--green)':'var(--red)'}">${totalProfit>=0?'+':'-'}${fmt(totalProfit)}</span></div>
+    <div class="be-row"><span>Avg Profit / Order</span><span>${fmt(avgProfit)}</span></div>
+    <div class="be-row"><span>Orders to Break-even</span><span style="color:${statusColor};">${ordersNeeded||'N/A'} orders/mo</span></div>
+    ${!alreadyCovered?`<div class="be-row"><span>More orders needed</span><span style="color:${statusColor};font-weight:600;">${moreOrders||'N/A'} more</span></div>`:''}
+    <div class="be-row"><span>Avg Profit Margin</span><span>${avgMarginPct.toFixed(1)}%</span></div>
+  `;
+}
+
+// ─── CHANNEL ORDERS DRAWER ───
+function openChannelDrawer(channel){
+  const ico=CHANNELS[channel]?.ico||'📦';
+  document.getElementById('drawer-title').textContent=`${ico} ${channel} Orders`;
+  renderDrawerOrders(channel,'all');
+  // filter tabs
+  document.getElementById('drawer-filter').innerHTML=
+    `<button class="dftab active" onclick="renderDrawerOrders('${channel}','all');setDftab(this)">All</button>
+     <button class="dftab" onclick="renderDrawerOrders('${channel}','cod');setDftab(this)">COD</button>
+     <button class="dftab" onclick="renderDrawerOrders('${channel}','prepaid');setDftab(this)">Prepaid</button>
+     <button class="dftab" onclick="renderDrawerOrders('${channel}','profit');setDftab(this)">Profit</button>
+     <button class="dftab" onclick="renderDrawerOrders('${channel}','loss');setDftab(this)">Loss</button>`;
+  document.getElementById('drawer-overlay').classList.remove('hidden');
+}
+
+function setDftab(el){document.querySelectorAll('.dftab').forEach(t=>t.classList.remove('active'));el.classList.add('active');}
+
+function renderDrawerOrders(channel,filter){
+  let orders=D.orders.filter(o=>(o.channel||'Other')===channel);
+  if(filter==='cod')orders=orders.filter(o=>o.payment==='cod');
+  else if(filter==='prepaid')orders=orders.filter(o=>o.payment==='prepaid');
+  else if(filter==='profit')orders=orders.filter(o=>o.net>=0);
+  else if(filter==='loss')orders=orders.filter(o=>o.net<0);
+  const list=document.getElementById('drawer-list');
+  if(!orders.length){list.innerHTML='<div class="empty"><div class="empty-icon">◎</div><div class="empty-text">No orders found.</div></div>';return;}
+  list.innerHTML=orders.map(item=>renderOrderCard(item)).join('');
+}
+
+function closeDrawer(e){if(e.target===document.getElementById('drawer-overlay'))closeDrawerDirect();}
+function closeDrawerDirect(){document.getElementById('drawer-overlay').classList.add('hidden');}
+
+// ─── ENTRIES ───
+function renderOrderCard(item){
+  const ico=CHANNELS[item.channel]?.ico||'📦';
+  const col=CHANNELS[item.channel]?.color||'#8892a4';
+  return`<div class="order-entry ${item.net>=0?'profit':'loss'}">
+    <div class="oe-top">
+      <div><div class="oe-name">${item.name}</div><div class="oe-meta">${item.date} · ${item.payment.toUpperCase()} · Qty ${item.qty}</div></div>
+      <div class="oe-right"><div class="oe-pl">${item.net>=0?'+':'-'}${fmt(item.net)}</div><button class="del-btn" onclick="deleteEntry('order',${item.id})">×</button></div>
+    </div>
+    <div class="oe-chips">
+      <span class="ch-tag" style="background:${col}22;color:${col};border:1px solid ${col}44;">${ico} ${item.channel||'Other'}</span>
+      ${item.aggregator?'<span class="ch-tag" style="background:rgba(8,145,178,.08);color:var(--teal);border:1px solid rgba(8,145,178,.2);">🚀 '+item.aggregator+'</span>':''}
+      ${item.courier?'<span class="ch-tag" style="background:rgba(124,58,237,.08);color:var(--purple);border:1px solid rgba(124,58,237,.2);">🚚 '+item.courier+'</span>':''}
+      <div class="chip">Price <b>${fmt(item.price)}</b></div>
+      <div class="chip">Cost/u <b>${fmt(item.costPerUnit)}</b></div>
+      <div class="chip">Rev <b>${fmt(item.revenue)}</b></div>
+      <div class="chip">Ship <b>${fmt(item.ship)}</b></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end"><button class="toggle-bd" onclick="toggleBD(this)">▸ Breakdown</button></div>
+    <div class="oe-breakdown">
+      <div class="bd-row"><span>Revenue (${item.qty}×${fmt(item.price)})</span><span style="color:var(--green)">${fmt(item.revenue)}</span></div>
+      <div class="bd-row"><span>Product Cost</span><span style="color:var(--red)">−${fmt(item.costPerUnit*item.qty)}</span></div>
+      <div class="bd-row"><span>${item.payment==='cod'?'COD':'Prepaid'} Shipping</span><span style="color:var(--red)">−${fmt(item.ship)}</span></div>
+      ${item.codFee?`<div class="bd-row"><span>COD Fee</span><span style="color:var(--red)">−${fmt(item.codFee)}</span></div>`:''}
+      ${item.plat?`<div class="bd-row"><span>Platform Fee</span><span style="color:var(--red)">−${fmt(item.plat)}</span></div>`:''}
+      ${item.ads?`<div class="bd-row"><span>Ad Spend</span><span style="color:var(--red)">−${fmt(item.ads)}</span></div>`:''}
+      ${item.ret?`<div class="bd-row"><span>Return/Refund</span><span style="color:var(--red)">−${fmt(item.ret)}</span></div>`:''}
+      ${item.other?`<div class="bd-row"><span>Other</span><span style="color:var(--red)">−${fmt(item.other)}</span></div>`:''}
+      <div class="bd-row bd-total"><span>Net Profit</span><span style="color:${item.net>=0?'var(--green)':'var(--red)'}">${item.net>=0?'+':'-'}${fmt(item.net)}</span></div>
+    </div>
+  </div>`;
+}
+
+function setFilter(f,el){
+  entryFilter=f;
+  document.querySelectorAll('.ftab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderEntries();
+}
+
+function renderEntries(){
+  const list=document.getElementById('entry-list');
+  const total=D.orders.length+D.misc.length+D.remittance.length;
+  document.getElementById('entry-count').textContent=total;
+  let items=[];
+  if(entryFilter==='all'||entryFilter==='order') D.orders.forEach(o=>items.push({...o,_t:'order'}));
+  if(entryFilter==='all'||entryFilter==='income') D.misc.filter(m=>m.type==='income').forEach(m=>items.push({...m,_t:'misc'}));
+  if(entryFilter==='all'||entryFilter==='expense') D.misc.filter(m=>m.type==='expense').forEach(m=>items.push({...m,_t:'misc'}));
+  if(entryFilter==='all'||entryFilter==='remittance') D.remittance.forEach(r=>items.push({...r,_t:'rem'}));
+  items.sort((a,b)=>b.id-a.id);
+  if(!items.length){list.innerHTML='<div class="empty"><div class="empty-icon">◎</div><div class="empty-text">No entries found.</div></div>';return;}
+  list.innerHTML=items.map(item=>{
+    if(item._t==='order') return renderOrderCard(item);
+    if(item._t==='rem'){
+      const ico=CHANNELS[item.channel]?.ico||'📦';
+      return`<div class="misc-entry cod-rem">
+        <div><div class="me-name">${ico} COD Remittance · ${item.channel}</div><div class="me-meta">${item.date}${item.ref?' · '+item.ref:''}${item.note?' · '+item.note:''} · <span style="color:${item.status==='received'?'var(--green)':'var(--orange)'}">${item.status}</span></div></div>
+        <div style="display:flex;align-items:center"><div class="me-amt">${fmt(item.amount)}</div><button class="del-btn" onclick="deleteEntry('rem',${item.id})">×</button></div>
+      </div>`;
+    }
+    return`<div class="misc-entry ${item.type}">
+      <div><div class="me-name">${item.name}</div><div class="me-meta">${item.category} · ${item.date}</div></div>
+      <div style="display:flex;align-items:center"><div class="me-amt">${item.type==='income'?'+':'-'}${fmt(item.amount)}</div><button class="del-btn" onclick="deleteEntry('misc',${item.id})">×</button></div>
+    </div>`;
+  }).join('');
+}
+
+function toggleBD(btn){const bd=btn.parentElement.nextElementSibling;bd.classList.toggle('open');btn.textContent=bd.classList.contains('open')?'▾ Breakdown':'▸ Breakdown';}
+
+function deleteEntry(type,id){
+  if(type==='order') D.orders=D.orders.filter(o=>o.id!==id);
+  else if(type==='misc') D.misc=D.misc.filter(m=>m.id!==id);
+  else if(type==='rem') D.remittance=D.remittance.filter(r=>r.id!==id);
+  save();renderEntries();renderDashboard();showToast('Deleted');
+}
+
+function clearAll(){
+  if(!D.orders.length&&!D.misc.length)return;
+  if(confirm('Clear all orders & transactions? Inventory kept.')){
+    D.orders=[];D.misc=[];save();renderEntries();renderDashboard();showToast('Cleared');
+  }
+}
+
+// ─── MODALS ───
+function closeModal(e){if(e.target===document.getElementById('modal-overlay'))closeModalDirect();}
+function closeModalDirect(){document.getElementById('modal-overlay').classList.add('hidden');}
+function closeStockModal(e){if(e.target===document.getElementById('stock-modal-overlay'))closeStockModalDirect();}
+function closeStockModalDirect(){document.getElementById('stock-modal-overlay').classList.add('hidden');}
+function closeQuickModal(e){if(e.target===document.getElementById('quick-modal-overlay'))closeQuickModalDirect();}
+function closeQuickModalDirect(){document.getElementById('quick-modal-overlay').classList.add('hidden');}
+
+
+// ─── TEMPLATES ───
+function getCurrentFormState(){
+  return {
+    name: document.getElementById('o-name').value.trim(),
+    price: v('o-price'),
+    qty: v('o-qty')||1,
+    costPerUnit: v('o-cost'),
+    isCod: document.getElementById('o-payment').value==='cod',
+    codShip: v('o-cod-ship'),
+    preShip: v('o-pre-ship'),
+    codFee: v('o-cod-fee'),
+    plat: v('o-platform'),
+    ads: v('o-ads'),
+    ret: v('o-return'),
+    other: v('o-other'),
+    channel: selChannel,
+    agg: selAgg,
+    courier: selCourier,
+  };
+}
+
+function loadFormState(s){
+  document.getElementById('o-name').value=s.name||'';
+  document.getElementById('o-price').value=s.price||'';
+  document.getElementById('o-qty').value=s.qty||1;
+  document.getElementById('o-cost').value=s.costPerUnit||'';
+  document.getElementById('o-payment').value=s.isCod?'cod':'prepaid';
+  document.getElementById('o-cod-ship').value=s.codShip||0;
+  document.getElementById('o-pre-ship').value=s.preShip||0;
+  document.getElementById('o-cod-fee').value=s.codFee||0;
+  document.getElementById('o-platform').value=s.plat||0;
+  document.getElementById('o-ads').value=s.ads||0;
+  document.getElementById('o-return').value=s.ret||0;
+  document.getElementById('o-other').value=s.other||0;
+  // channel
+  selChannel=s.channel||'';
+  document.querySelectorAll('#channel-grid .ch-pill').forEach(b=>b.classList.toggle('selected',b.dataset.ch===selChannel));
+  // aggregator
+  selAgg=s.agg||'';
+  document.querySelectorAll('#agg-grid .ch-pill').forEach(b=>b.classList.toggle('selected',b.dataset.agg===selAgg));
+  // courier
+  selCourier=s.courier||'';
+  document.querySelectorAll('#courier-grid .ch-pill').forEach(b=>b.classList.toggle('selected',b.dataset.courier===selCourier));
+  toggleShipping();
+  calcPreview();
+}
+
+function saveAsTemplate(){
+  const state=getCurrentFormState();
+  if(!state.name){showToast('⚠ Enter product name first');return;}
+  const tplName=document.getElementById('tpl-name-input').value.trim()||state.name;
+  D.templates.unshift({id:Date.now(),tplName,state,date:new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'})});
+  save();
+  document.getElementById('tpl-name-input').value='';
+  updateBadges();
+  showToast('💾 Template saved: '+tplName);
+}
+
+function openTemplatesModal(){
+  renderTemplatesList();
+  document.getElementById('tpl-modal-overlay').classList.remove('hidden');
+}
+function renderTemplatesList(){
+  const el=document.getElementById('tpl-list');
+  if(!D.templates.length){el.innerHTML='<div style="text-align:center;padding:20px;font-size:12px;color:var(--text3);">No templates yet — fill the order form and tap 💾 Save Template</div>';return;}
+  el.innerHTML=D.templates.map(t=>{
+    const ico=CHANNELS[t.state.channel]?.ico||'📦';
+    const ch=t.state.channel||'—';
+    return`<div class="tpl-item">
+      <div class="tpl-ico">${ico}</div>
+      <div class="tpl-info">
+        <div class="tpl-name">${t.tplName}</div>
+        <div class="tpl-meta">${ch} · ₹${t.state.price||0} · Cost ₹${t.state.costPerUnit||0} · ${t.date}</div>
+      </div>
+      <div class="tpl-actions">
+        <button class="tpl-load-btn" onclick="loadTemplate(${t.id})">Load</button>
+        <button class="tpl-del-btn" onclick="deleteTemplate(${t.id})">×</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function loadTemplate(id){
+  const t=D.templates.find(x=>x.id===id);
+  if(!t)return;
+  loadFormState(t.state);
+  closeTplModalDirect();
+  showToast('✓ Template loaded: '+t.tplName);
+}
+function deleteTemplate(id){
+  D.templates=D.templates.filter(t=>t.id!==id);
+  save();renderTemplatesList();updateBadges();showToast('Template deleted');
+}
+function closeTplModal(e){if(e.target===document.getElementById('tpl-modal-overlay'))closeTplModalDirect();}
+function closeTplModalDirect(){document.getElementById('tpl-modal-overlay').classList.add('hidden');}
+
+// ─── DRAFTS ───
+function saveAsDraft(){
+  const state=getCurrentFormState();
+  if(!state.name){showToast('⚠ Enter product name first');return;}
+  D.drafts.unshift({id:Date.now(),state,date:new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'})});
+  save();updateBadges();
+  showToast('📝 Draft saved');
+}
+function openDraftsModal(){
+  renderDraftsList();
+  document.getElementById('draft-modal-overlay').classList.remove('hidden');
+}
+function renderDraftsList(){
+  const el=document.getElementById('draft-list');
+  if(!D.drafts.length){el.innerHTML='<div style="text-align:center;padding:20px;font-size:12px;color:var(--text3);">No drafts yet — fill the order form and tap 📝 Save Draft</div>';return;}
+  el.innerHTML=D.drafts.map(d=>{
+    const ico=CHANNELS[d.state.channel]?.ico||'📦';
+    const ch=d.state.channel||'—';
+    return`<div class="draft-item">
+      <div class="tpl-ico">${ico}</div>
+      <div class="tpl-info">
+        <div class="draft-name">${d.state.name||'Untitled'}</div>
+        <div class="draft-meta">${ch} · ₹${d.state.price||0} · Saved ${d.date}</div>
+      </div>
+      <div class="tpl-actions">
+        <button class="tpl-load-btn" onclick="loadDraft(${d.id})" style="border-color:#f59e0b;color:#b45309;">Resume</button>
+        <button class="tpl-del-btn" onclick="deleteDraft(${d.id})">×</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function loadDraft(id){
+  const d=D.drafts.find(x=>x.id===id);
+  if(!d)return;
+  loadFormState(d.state);
+  // remove draft after loading
+  D.drafts=D.drafts.filter(x=>x.id!==id);
+  save();closeDraftModalDirect();updateBadges();
+  showToast('✓ Draft loaded');
+}
+function deleteDraft(id){
+  D.drafts=D.drafts.filter(d=>d.id!==id);
+  save();renderDraftsList();updateBadges();showToast('Draft deleted');
+}
+function closeDraftModal(e){if(e.target===document.getElementById('draft-modal-overlay'))closeDraftModalDirect();}
+function closeDraftModalDirect(){document.getElementById('draft-modal-overlay').classList.add('hidden');}
+
+// ─── BULK MODE ───
+let bulkMode=false;
+function toggleBulkMode(){
+  bulkMode=!bulkMode;
+  const row=document.getElementById('bulk-mode-row');
+  row.style.display=bulkMode?'block':'none';
+  showToast(bulkMode?'🔢 Bulk mode ON — set count below':'Bulk mode off');
+}
+
+// ─── BADGES ───
+function updateBadges(){
+  document.getElementById('tpl-badge').textContent=D.templates.length;
+  document.getElementById('draft-badge').textContent=D.drafts.length;
+}
+
+
+// ─── DATE FILTER HELPERS ───
+let dashPeriod = 'all';
+let finPeriod = 'all';
+
+function parseOrderDate(dateStr){
+  const months={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
+  const p=dateStr.split(' ');
+  if(p.length<3) return new Date();
+  return new Date(2000+parseInt(p[2]),months[p[1]],parseInt(p[0]));
+}
+
+function filterByPeriod(orders, period, fromId, toId){
+  if(period==='all') return orders;
+  const now=new Date(); now.setHours(23,59,59,999);
+  if(period==='today'){
+    const start=new Date(); start.setHours(0,0,0,0);
+    return orders.filter(o=>parseOrderDate(o.date)>=start);
+  }
+  if(period==='week'){
+    const start=new Date(); start.setDate(start.getDate()-start.getDay()); start.setHours(0,0,0,0);
+    return orders.filter(o=>parseOrderDate(o.date)>=start);
+  }
+  if(period==='month'){
+    const start=new Date(now.getFullYear(),now.getMonth(),1);
+    return orders.filter(o=>parseOrderDate(o.date)>=start);
+  }
+  if(period==='custom'){
+    const fromEl=document.getElementById(fromId), toEl=document.getElementById(toId);
+    const from=fromEl?.value?new Date(fromEl.value):new Date(0);
+    const to=toEl?.value?new Date(toEl.value):new Date();
+    to.setHours(23,59,59,999);
+    return orders.filter(o=>{const d=parseOrderDate(o.date);return d>=from&&d<=to;});
+  }
+  return orders;
+}
+
+function filterMiscByPeriod(misc, period, fromId, toId){
+  // misc entries don't have parsed dates easily, return all for now
+  return misc;
+}
+
+function setDashPeriod(p, el){
+  dashPeriod=p;
+  document.querySelectorAll('#dash-period-tabs .fptab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('dash-custom-dates').style.display=p==='custom'?'grid':'none';
+  renderDashboard();
+}
+
+function setFinPeriod(p, el){
+  finPeriod=p;
+  document.querySelectorAll('#fin-period-tabs .fptab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('fin-custom-dates').style.display=p==='custom'?'grid':'none';
+  renderFinancial();
+}
+
+// ─── GST HELPERS ───
+function updateGstNote(){
+  const gst=parseFloat(document.getElementById('o-gst').value)||0;
+  const note=document.getElementById('gst-note');
+  if(!gst){note.style.display='none';return;}
+  const price=parseFloat(document.getElementById('o-price').value)||0;
+  const mode=document.getElementById('o-gst-mode').value;
+  if(mode==='inclusive'){
+    const basePrice=price/(1+gst/100);
+    const gstAmt=price-basePrice;
+    note.style.display='block';
+    note.textContent=`GST ${gst}% inclusive: Base ₹${basePrice.toFixed(2)} + GST ₹${gstAmt.toFixed(2)} = ₹${price.toFixed(2)}`;
+  } else {
+    const gstAmt=price*gst/100;
+    const total=price+gstAmt;
+    note.style.display='block';
+    note.textContent=`GST ${gst}% exclusive: ₹${price.toFixed(2)} + ₹${gstAmt.toFixed(2)} GST = Total ₹${total.toFixed(2)}`;
+  }
+}
+
+// ─── FINANCIAL RENDER ───
+const PIE_COLORS=['#2563eb','#d63a4a','#1a9e60','#c2410c','#7c3aed','#0891b2','#b07d20','#8892a4'];
+
+function renderFinancial(){
+  const o=filterByPeriod(D.orders, finPeriod, 'fin-date-from', 'fin-date-to');
+  const m=D.misc; // include all misc for now
+
+  const salesRev=o.reduce((s,x)=>s+x.revenue,0);
+  const otherInc=m.filter(x=>x.type==='income').reduce((s,x)=>s+x.amount,0);
+  const totalRev=salesRev+otherInc;
+
+  const cogs=o.reduce((s,x)=>s+x.costPerUnit*x.qty,0);
+  const shipTotal=o.reduce((s,x)=>s+x.ship,0);
+  const fees=o.reduce((s,x)=>s+x.codFee+x.plat,0);
+  const adsOrders=o.reduce((s,x)=>s+x.ads,0);
+  const adsMisc=m.filter(x=>x.category==='Marketing & Ads').reduce((s,x)=>s+x.amount,0);
+  const ads=adsOrders+adsMisc;
+  const sal=m.filter(x=>x.category==='Salaries').reduce((s,x)=>s+x.amount,0);
+  const rent=m.filter(x=>x.category==='Rent & Utilities').reduce((s,x)=>s+x.amount,0);
+  const otherExp=m.filter(x=>x.type==='expense'&&!['Marketing & Ads','Salaries','Rent & Utilities'].includes(x.category)).reduce((s,x)=>s+x.amount,0)
+    +o.reduce((s,x)=>s+x.ret+x.other,0);
+  const totalCost=cogs+shipTotal+fees+ads+sal+rent+otherExp;
+  const net=totalRev-totalCost;
+  const margin=totalRev>0?(net/totalRev)*100:0;
+
+  // KPIs
+  document.getElementById('fin-rev').textContent=fmt(totalRev);
+  document.getElementById('fin-cost').textContent=fmt(totalCost);
+  const finProfEl=document.getElementById('fin-profit');
+  finProfEl.textContent=(net>=0?'':'-')+fmt(net);
+  finProfEl.style.color=net>=0?'var(--accent)':'var(--red)';
+  document.getElementById('fin-orders').textContent=o.length;
+  document.getElementById('fin-margin').textContent=margin.toFixed(1)+'%';
+  document.getElementById('fin-margin').style.color=margin>=0?'var(--purple)':'var(--red)';
+
+  // Breakdown table
+  document.getElementById('fin-sales-rev').textContent=fmt(salesRev);
+  document.getElementById('fin-other-inc').textContent=fmt(otherInc);
+  document.getElementById('fin-cogs').textContent=fmt(cogs);
+  document.getElementById('fin-ship-total').textContent=fmt(shipTotal);
+  document.getElementById('fin-fees').textContent=fmt(fees);
+  document.getElementById('fin-ads').textContent=fmt(ads);
+  document.getElementById('fin-sal').textContent=fmt(sal);
+  document.getElementById('fin-rent').textContent=fmt(rent);
+  document.getElementById('fin-other-exp').textContent=fmt(otherExp);
+  const netRow=document.getElementById('fin-net-row');
+  netRow.textContent=(net>=0?'':'-')+fmt(net);
+  netRow.style.color=net>=0?'var(--green)':'var(--red)';
+
+  // Pie chart
+  const expCats=[
+    {name:'Product Cost',val:cogs},
+    {name:'Shipping',val:shipTotal},
+    {name:'Fees',val:fees},
+    {name:'Ad Spend',val:ads},
+    {name:'Salaries',val:sal},
+    {name:'Rent',val:rent},
+    {name:'Other',val:otherExp},
+  ].filter(c=>c.val>0);
+  renderPie(expCats);
+
+  // COD vs Prepaid
+  const codO=o.filter(x=>x.payment==='cod');
+  const preO=o.filter(x=>x.payment==='prepaid');
+  const codRev=codO.reduce((s,x)=>s+x.revenue,0);
+  const preRev=preO.reduce((s,x)=>s+x.revenue,0);
+  const codProfit=codO.reduce((s,x)=>s+x.net,0);
+  const preProfit=preO.reduce((s,x)=>s+x.net,0);
+  const codMargin=codRev>0?(codProfit/codRev)*100:0;
+  const preMargin=preRev>0?(preProfit/preRev)*100:0;
+  const codShip=codO.reduce((s,x)=>s+x.ship,0);
+  const preShip=preO.reduce((s,x)=>s+x.ship,0);
+
+  document.getElementById('cmp-cod-orders').textContent=codO.length;
+  document.getElementById('cmp-cod-rev').textContent=fmt(codRev);
+  document.getElementById('cmp-cod-profit').textContent=(codProfit>=0?'':'-')+fmt(codProfit);
+  document.getElementById('cmp-cod-profit').style.color=codProfit>=0?'var(--green)':'var(--red)';
+  document.getElementById('cmp-cod-margin').textContent=codMargin.toFixed(1)+'%';
+  document.getElementById('cmp-cod-ship').textContent=fmt(codShip);
+
+  document.getElementById('cmp-pre-orders').textContent=preO.length;
+  document.getElementById('cmp-pre-rev').textContent=fmt(preRev);
+  document.getElementById('cmp-pre-profit').textContent=(preProfit>=0?'':'-')+fmt(preProfit);
+  document.getElementById('cmp-pre-profit').style.color=preProfit>=0?'var(--green)':'var(--red)';
+  document.getElementById('cmp-pre-margin').textContent=preMargin.toFixed(1)+'%';
+  document.getElementById('cmp-pre-ship').textContent=fmt(preShip);
+
+  const winner=document.getElementById('cmp-winner');
+  if(codO.length&&preO.length){
+    winner.style.display='flex';
+    if(codMargin>preMargin){
+      winner.innerHTML='🏆 <span style="color:var(--blue)">COD</span> has higher margin by <b style="color:var(--blue)">'+(codMargin-preMargin).toFixed(1)+'%</b>';
+    } else if(preMargin>codMargin){
+      winner.innerHTML='🏆 <span style="color:var(--purple)">Prepaid</span> has higher margin by <b style="color:var(--purple)">'+(preMargin-codMargin).toFixed(1)+'%</b>';
+    } else {
+      winner.innerHTML='🤝 COD and Prepaid have equal margins';
+    }
+  } else {
+    winner.style.display='none';
+  }
+}
+
+function renderPie(cats){
+  const wrap=document.getElementById('pie-wrap');
+  const total=cats.reduce((s,c)=>s+c.val,0);
+  if(!total){wrap.innerHTML='<div style="color:var(--text3);font-size:12px;text-align:center;width:100%;padding:20px;">No expense data yet</div>';return;}
+
+  const size=120, cx=60, cy=60, r=50;
+  let startAngle=-Math.PI/2;
+  let slices='';
+  cats.forEach((c,i)=>{
+    const angle=(c.val/total)*Math.PI*2;
+    const endAngle=startAngle+angle;
+    const x1=cx+r*Math.cos(startAngle);
+    const y1=cy+r*Math.sin(startAngle);
+    const x2=cx+r*Math.cos(endAngle);
+    const y2=cy+r*Math.sin(endAngle);
+    const large=angle>Math.PI?1:0;
+    const col=PIE_COLORS[i%PIE_COLORS.length];
+    slices+=`<path d="M${cx},${cy} L${x1},${y1} A${r},${r} 0 ${large},1 ${x2},${y2} Z" fill="${col}" opacity="0.85"/>`;
+    startAngle=endAngle;
+  });
+
+  const svg=`<svg class="pie-svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${slices}</svg>`;
+  const legend=`<div class="pie-legend">${cats.map((c,i)=>`
+    <div class="pie-leg-row">
+      <div class="pie-dot" style="background:${PIE_COLORS[i%PIE_COLORS.length]};"></div>
+      <div class="pie-leg-name">${c.name}</div>
+      <div class="pie-leg-val">${fmt(c.val)}</div>
+      <div class="pie-leg-pct">${((c.val/total)*100).toFixed(0)}%</div>
+    </div>`).join('')}</div>`;
+  wrap.innerHTML=svg+legend;
+}
+
+// ─── INIT ───
+toggleShipping();
+calcPreview();
+renderDashboard();
+populateProductDropdown();
+updateBadges();
+</script>
+</body>
+</html>
